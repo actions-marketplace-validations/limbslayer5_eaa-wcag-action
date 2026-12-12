@@ -1,0 +1,47 @@
+{
+  "name": "eaa-wcag-action",
+  "version": "1.0.0",
+  "description": "Fast zero-dependency WCAG 2.2 AA & European Accessibility Act (EAA) checker for CI, GitHub Actions, and local storefronts.",
+  "type": "module",
+  "license": "MIT",
+  "homepage": "https://eaafixpack.com/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/limbslayer5/eaa-wcag-action.git"
+  },
+  "bugs": {
+    "url": "https://github.com/limbslayer5/eaa-wcag-action/issues"
+  },
+  "keywords": [
+    "wcag",
+    "wcag-2-2",
+    "eaa",
+    "european-accessibility-act",
+    "accessibility",
+    "a11y",
+    "github-action",
+    "sarif",
+    "ecommerce"
+  ],
+  "bin": {
+    "eaa-wcag-check": "./bin/eaa-wcag-check.mjs"
+  },
+  "exports": {
+    ".": "./src/scanner.mjs",
+    "./rules": "./src/rules.mjs",
+    "./report": "./src/report.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "test": "node --test tests/"
+  },
+  "files": [
+    "LICENSE",
+    "README.md",
+    "action.yml",
+    "bin/",
+    "src/"
+  ]
+}

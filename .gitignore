@@ -1,0 +1,4 @@
+node_modules/
+*.sarif
+report-*.json
+.DS_Store

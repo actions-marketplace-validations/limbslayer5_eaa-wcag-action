@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: [20, 22]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+      - run: node --test tests/
+
+  action-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create clean HTML fixture
+        run: |
+          cat <<'EOF' > "${{ runner.temp }}/clean.html"
+          <!doctype html>
+          <html lang="en">
+          <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Smoke Storefront</title></head>
+          <body>
+            <a href="#main">Skip to main content</a>
+            <header><nav><a href="/cart">Cart</a></nav></header>
+            <main id="main"><h1>Catalog</h1><img src="/a.jpg" alt="Product photo"></main>
+            <footer><a href="/accessibility">Accessibility statement</a></footer>
+          </body>
+          </html>
+          EOF
+      - name: Run eaa-wcag-action
+        id: scan
+        uses: ./
+        with:
+          file: ${{ runner.temp }}/clean.html
+          fail-on: minor
+          format: sarif
+          report-file: ${{ runner.temp }}/eaa-wcag.sarif
+      - name: Verify outputs and SARIF
+        run: |
+          test "${{ steps.scan.outputs.passed }}" = "true"
+          test "${{ steps.scan.outputs.issues-count }}" = "0"
+          node -e "const fs = require('node:fs'); const s = JSON.parse(fs.readFileSync(process.argv[1], 'utf8')); if (s.version !== '2.1.0') process.exit(1);" "${{ runner.temp }}/eaa-wcag.sarif"
