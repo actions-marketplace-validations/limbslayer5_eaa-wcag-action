@@ -1,6 +1,6 @@
 {
   "name": "eaa-wcag-action",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Fast zero-dependency WCAG 2.2 AA & European Accessibility Act (EAA) checker for CI, GitHub Actions, and local storefronts.",
   "type": "module",
   "license": "MIT",

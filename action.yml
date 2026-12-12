@@ -1,8 +1,8 @@
 name: 'EAA & WCAG 2.2 AA Check'
-description: 'Fast zero-dependency WCAG 2.2 AA & European Accessibility Act (EAA) HTML/ARIA/focus check with SARIF and Job Summary reports.'
+description: 'Zero-dependency WCAG 2.2 AA & EU Accessibility Act (EAA) HTML/ARIA/focus check with SARIF and Job Summary reports.'
 branding:
   icon: 'check-circle'
-  color: 'teal'
+  color: 'blue'
 inputs:
   url:
     description: 'Public HTTP/HTTPS URL to scan (mutually optional with file; supports newline-separated URLs).'
