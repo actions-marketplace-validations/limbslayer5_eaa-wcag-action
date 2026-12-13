@@ -4,6 +4,8 @@ Fast, zero-dependency WCAG 2.2 AA and European Accessibility Act (EAA) checker f
 
 Run it on static build output (`dist/`, `out/`, `.html` files) or live storefront URLs to catch common accessibility regressions before merge.
 
+Want a quick check in the browser first? Run a 5-second storefront scan at [eaafixpack.com](https://eaafixpack.com/).
+
 ## Why teams use it in CI
 
 - Runs in milliseconds on plain Node.js 20+ with no browser download or third-party packages.
