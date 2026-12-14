@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 import { realpathSync } from 'node:fs';
-import { mkdir, writeFile } from 'node:fs/promises';
-import { dirname } from 'node:path';
+import { writeReport } from '../src/print.mjs';
 import { fileURLToPath } from 'node:url';
 import { scanPath, scanUrl } from '../src/scanner.mjs';
 import { shouldFail } from '../src/rules.mjs';
@@ -16,11 +15,13 @@ Usage:
 Options:
   --url <url>           Scan a public HTTP/HTTPS page (repeatable)
   --file <path>         Scan a local HTML file or directory (repeatable)
-  --format <fmt>        text | json | markdown | sarif (default: text)
+  --format <fmt>        text | json | markdown | sarif | html (default: text)
+                        Markdown aliases: md, summary
   --fail-on <level>     critical | serious | moderate | minor | none (default: serious)
   --out <path>          Write report to a file in addition to stdout
   --timeout-ms <ms>     HTTP fetch timeout in ms (default: 15000)
   --allow-private       Allow scanning localhost / private network hosts
+  --white-label         Strip vendor URLs/promo copy and emit W3C WCAG URIs in SARIF
   -h, --help            Show this help
 
 Full browser WCAG 2.2 AA audit + copy-paste Code-Fix Pack: https://eaafixpack.com/`;
@@ -34,18 +35,27 @@ export function parseCliArgs(argv) {
     out: '',
     timeoutMs: 15000,
     allowPrivate: false,
+    whiteLabel: false,
     help: false,
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
+    const takeValue = () => {
+      const value = argv[++i];
+      if (!value || value.startsWith('--') || value === '-h') {
+        throw new Error(`Missing value for ${a}.`);
+      }
+      return value;
+    };
     if (a === '-h' || a === '--help') opts.help = true;
-    else if (a === '--url' && argv[i + 1]) opts.urls.push(argv[++i]);
-    else if (a === '--file' && argv[i + 1]) opts.files.push(argv[++i]);
-    else if (a === '--format' && argv[i + 1]) opts.format = argv[++i];
-    else if (a === '--fail-on' && argv[i + 1]) opts.failOn = argv[++i];
-    else if (a === '--out' && argv[i + 1]) opts.out = argv[++i];
-    else if (a === '--timeout-ms' && argv[i + 1]) opts.timeoutMs = Number(argv[++i]);
+    else if (a === '--url') opts.urls.push(takeValue());
+    else if (a === '--file') opts.files.push(takeValue());
+    else if (a === '--format') opts.format = takeValue();
+    else if (a === '--fail-on') opts.failOn = takeValue();
+    else if (a === '--out') opts.out = takeValue();
+    else if (a === '--timeout-ms') opts.timeoutMs = Number(takeValue());
     else if (a === '--allow-private') opts.allowPrivate = true;
+    else if (a === '--white-label') opts.whiteLabel = true;
     else if (!a.startsWith('-')) {
       if (/^https?:\/\//i.test(a)) opts.urls.push(a);
       else opts.files.push(a);
@@ -79,11 +89,8 @@ if (isMainModule()) {
     for (const file of opts.files) {
       results.push(...(await scanPath(file)));
     }
-    const output = formatReport(results, opts.format);
-    if (opts.out) {
-      await mkdir(dirname(opts.out), { recursive: true });
-      await writeFile(opts.out, output + '\n', 'utf8');
-    }
+    const output = formatReport(results, opts.format, { whiteLabel: opts.whiteLabel });
+    if (opts.out) await writeReport(opts.out, output, opts.format, results);
     console.log(output);
     if (shouldFail(results, opts.failOn)) process.exitCode = 1;
   } catch (err) {

@@ -1,6 +1,8 @@
 import {
+  extractHiddenRanges,
   extractStyleBlocks,
   extractTags,
+  extractTagsWithAttr,
   hasAccessibleImgAlt,
   hasAccessibleSvgTitle,
   isAriaHidden,
@@ -113,10 +115,10 @@ export const RULE_CATALOG = {
   'focus-outline-removed': {
     id: 'focus-outline-removed',
     severity: 'serious',
-    wcag: '2.4.7 Focus Visible / 2.4.11 Focus Not Obscured (Level AA)',
+    wcag: '2.4.7 Focus Visible (Level AA)',
     eaa: 'Directive (EU) 2019/882 Annex I — Operable',
     title: 'CSS removes focus outline without a clear replacement',
-    fix: 'Keep :focus-visible outlines (at least 2px high-contrast outline and offset) instead of outline: none.',
+    fix: 'Keep :focus-visible outlines (at least 2px high-contrast outline and offset) instead of removing outline on :focus; use :focus:not(:focus-visible) if hiding mouse focus rings.',
   },
   'eaa-accessibility-statement': {
     id: 'eaa-accessibility-statement',
@@ -129,15 +131,16 @@ export const RULE_CATALOG = {
 };
 
 const BCP47_RE = /^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/i;
-const SKIP_LINK_RE = /(skip|jump|main\s+content|content|zum\s+inhalt|aller\s+au\s+contenu|перейти\s+к\s+содержанию)/i;
-const STATEMENT_HREF_RE = /(accessib|a11y|barrierefrei|accessibilit|toegankelijk|tilgaengelig|доступност)/i;
-const STATEMENT_TEXT_RE = /(accessibility\s+statement|accessibility|barrierefreiheit|accessibilit[eé]|accesibilidad|accessibilit[aà]|toegankelijkheid)/i;
+// Complete EU-27 + UK coverage (EN/DE/FR/ES/IT/NL/PL/SV/DA/FI/PT/CS)
+const SKIP_LINK_RE = /(skip|jump\s+to|main\s+content|content|zum\s+(?:haupt)?inhalt|direkt\s+zum\s+inhalt|aller\s+au\s+contenu|passer\s+au\s+contenu|saltar\s+al\s+contenido|ir\s+al\s+contenido|vai\s+al\s+contenuto|salta\s+al\s+contenuto|naar\s+(?:de\s+)?(?:hoofd)?inhoud|ga\s+naar\s+inhoud|przejd[zź]\s+do\s+tre[sś]ci|pomi[nń]\s+nawigacj|hoppa\s+till\s+inneh[aå]ll|g[aå]\s+till\s+inneh[aå]ll|spring\s+til\s+indhold|g[aå]\s+til\s+indhold|siirry\s+sis[aä]lt[oö][oö]n|hypp[aä][aä]\s+sis[aä]lt[oö][oö]n|ir\s+para\s+o\s+conte[uú]do|pular\s+para\s+o\s+conte[uú]do|p[rř]esko[cč]it\s+na\s+obsah|p[rř]ej[ií]t\s+na\s+obsah)/i;
+const STATEMENT_HREF_RE = /(accessib|a11y|barrierefrei|accessibilit|accesibilidad|toegankelijk|dostepnosc|dost[eę]pno[sś]|tillg[aä]nglig|tilg[aæ]ngelig|tilgaengelig|saavutettav|acessibilidad|pristupnost|p[rř][ií]stupnost)/i;
+const STATEMENT_TEXT_RE = /(accessibility\s+statement|accessibility|barrierefreiheit|accessibilit[eé]|accesibilidad|accessibilit[aà]|toegankelijkheid|dost[eę]pno[sś][cć]|tillg[aä]nglighet|tilg[aæ]ngelighed|saavutettavuus|acessibilidade|p[rř][ií]stupnost)/i;
 
-function makeFinding(ruleId, details, { line = 1, snippet = '' } = {}) {
+function makeFinding(ruleId, details, { line = 1, snippet = '', severity } = {}) {
   const meta = RULE_CATALOG[ruleId];
   return {
     ruleId: meta.id,
-    severity: meta.severity,
+    severity: severity || meta.severity,
     wcag: meta.wcag,
     eaa: meta.eaa,
     title: meta.title,
@@ -151,6 +154,7 @@ function makeFinding(ruleId, details, { line = 1, snippet = '' } = {}) {
 export function analyzeHtml(html, { target = 'input.html' } = {}) {
   const source = String(html || '');
   const findings = [];
+  const hiddenRanges = extractHiddenRanges(source);
 
   // 1. <html lang>
   const htmlTags = extractTags(source, ['html']);
@@ -193,7 +197,7 @@ export function analyzeHtml(html, { target = 'input.html' } = {}) {
 
   // 4. Images without alt
   for (const img of extractTags(source, ['img'])) {
-    if (isAriaHidden(img)) continue;
+    if (isAriaHidden(img, hiddenRanges)) continue;
     const role = (img.attrs.role || '').toLowerCase();
     if (role === 'presentation' || role === 'none') continue;
     if (!Object.hasOwn(img.attrs, 'alt')) {
@@ -207,7 +211,7 @@ export function analyzeHtml(html, { target = 'input.html' } = {}) {
 
   // 5. Buttons without accessible name
   for (const btn of extractTags(source, ['button'])) {
-    if (isAriaHidden(btn)) continue;
+    if (isAriaHidden(btn, hiddenRanges)) continue;
     const hasName = Boolean(
       btn.text ||
       (btn.attrs['aria-label'] || '').trim() ||
@@ -228,7 +232,7 @@ export function analyzeHtml(html, { target = 'input.html' } = {}) {
   // 6. Links without accessible name
   const anchors = extractTags(source, ['a']);
   for (const a of anchors) {
-    if (isAriaHidden(a)) continue;
+    if (isAriaHidden(a, hiddenRanges)) continue;
     if (!Object.hasOwn(a.attrs, 'href')) continue;
     const hasName = Boolean(
       a.text ||
@@ -254,7 +258,7 @@ export function analyzeHtml(html, { target = 'input.html' } = {}) {
   const isInsideLabel = offset => labelRanges.some(([s, e]) => offset > s && offset < e);
 
   for (const field of extractTags(source, ['input', 'select', 'textarea'])) {
-    if (isAriaHidden(field)) continue;
+    if (isAriaHidden(field, hiddenRanges)) continue;
     if (field.tag === 'input') {
       const type = (field.attrs.type || 'text').toLowerCase();
       if (['hidden', 'submit', 'reset', 'button', 'image'].includes(type)) continue;
@@ -316,8 +320,8 @@ export function analyzeHtml(html, { target = 'input.html' } = {}) {
     const second = headings.filter(h => h.tag === 'h1')[1];
     findings.push(makeFinding(
       'heading-order',
-      `Page contains ${h1Count} <h1> elements; prefer a single primary <h1>.`,
-      { line: second.line, snippet: second.rawOpen },
+      `Page contains ${h1Count} <h1> elements; prefer a single primary <h1> (best practice).`,
+      { line: second.line, snippet: second.rawOpen, severity: 'minor' },
     ));
   }
   let prevLevel = 0;
@@ -336,6 +340,7 @@ export function analyzeHtml(html, { target = 'input.html' } = {}) {
 
   // 11. Clickable non-semantic elements (<div onclick>, <span onclick>)
   for (const el of extractTags(source, ['div', 'span', 'li', 'p'])) {
+    if (isAriaHidden(el, hiddenRanges)) continue;
     if (!Object.hasOwn(el.attrs, 'onclick')) continue;
     const role = (el.attrs.role || '').toLowerCase();
     const hasKeyboard = ['button', 'link'].includes(role) && Object.hasOwn(el.attrs, 'tabindex');
@@ -348,31 +353,41 @@ export function analyzeHtml(html, { target = 'input.html' } = {}) {
     }
   }
 
-  // 12. Positive tabindex
-  for (const el of extractTags(source, ['a', 'button', 'input', 'select', 'textarea', 'div', 'span', 'section'])) {
-    if (!Object.hasOwn(el.attrs, 'tabindex')) continue;
+  // 12. Positive tabindex (all HTML tags)
+  for (const el of extractTagsWithAttr(source, 'tabindex')) {
+    if (isAriaHidden(el, hiddenRanges)) continue;
     const val = Number(el.attrs.tabindex);
     if (Number.isFinite(val) && val > 0) {
       findings.push(makeFinding(
         'positive-tabindex',
-        `Element uses tabindex="${val}", overriding the natural DOM tab order.`,
+        `Element <${el.tag}> uses tabindex="${val}", overriding the natural DOM tab order.`,
         { line: el.line, snippet: el.rawOpen },
       ));
     }
   }
 
-  // 13. Inline CSS focus outline removal
+  // 13. Inline CSS focus outline removal (never false-positive W3C :focus:not(:focus-visible))
   for (const block of extractStyleBlocks(source)) {
-    const focusRuleRe = /:focus(?:-visible)?[^{]*\{[^}]*outline\s*:\s*(?:none|0(?:px)?)\b[^}]*\}/gi;
+    const cssNoComments = block.css.replace(/\/\*[\s\S]*?\*\//g, '');
+    const ruleRe = /([^{}]+)\{([^{}]+)\}/g;
     let match;
-    while ((match = focusRuleRe.exec(block.css))) {
-      const decl = match[0];
-      const hasReplacement = /(?:box-shadow|border-color|outline-color|background)\s*:/i.test(decl);
-      if (!hasReplacement) {
+    while ((match = ruleRe.exec(cssNoComments))) {
+      const selectorText = match[1].trim();
+      const bodyText = match[2].trim();
+      const removesOutline = /\boutline\s*:\s*(?:none|0(?:px)?)\b|\boutline-style\s*:\s*none\b/i.test(bodyText);
+      if (!removesOutline) continue;
+      const hasReplacement = /(?:box-shadow|border-color|outline-color|background(?:-color)?)\s*:/i.test(bodyText);
+      if (hasReplacement) continue;
+      const selectors = selectorText.split(',').map(s => s.trim());
+      const dangerous = selectors.some(sel =>
+        /:focus(?:-visible|-within)?\b/i.test(sel) &&
+        !/:focus(?:-within)?\s*:not\(\s*:focus-visible\s*\)/i.test(sel),
+      );
+      if (dangerous) {
         findings.push(makeFinding(
           'focus-outline-removed',
           'Inline CSS disables :focus outline without a visible replacement indicator.',
-          { line: block.line, snippet: decl.replace(/\s+/g, ' ').slice(0, 160) },
+          { line: block.line, snippet: `${selectorText} { ${bodyText} }`.replace(/\s+/g, ' ').slice(0, 160) },
         ));
         break;
       }

@@ -17,11 +17,11 @@ inputs:
     required: false
     default: 'serious'
   format:
-    description: 'Output format written to stdout or report-file: text, json, markdown, or sarif.'
+    description: 'Report format for stdout and report-file: text, json, markdown (md or summary), sarif, or html.'
     required: false
     default: 'markdown'
   report-file:
-    description: 'Optional output file path to write the report (e.g. eaa-wcag.sarif or report.json).'
+    description: 'Optional path to save the report (e.g. report.html, eaa-wcag.sarif, or report.json).'
     required: false
     default: ''
   timeout-ms:
@@ -30,6 +30,10 @@ inputs:
     default: '15000'
   allow-private:
     description: 'Set to "true" to allow scanning localhost or private network targets (for preview servers in CI).'
+    required: false
+    default: 'false'
+  white-label:
+    description: 'Set to "true" to strip vendor links/promotional copy and use official W3C WCAG URIs in SARIF and summaries.'
     required: false
     default: 'false'
 outputs:

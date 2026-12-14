@@ -59,14 +59,16 @@ export function sanitizeSnippet(raw) {
   return String(raw || '').replace(/\s+/g, ' ').trim().slice(0, 220);
 }
 
-// Masks HTML comments and script/style inner bodies with spaces of equal length
+// Masks HTML comments and script/style/template/noscript inner bodies with spaces of equal length
 // so line numbers and character offsets stay exact.
 export function maskNonMarkup(html) {
   const mask = m => m.replace(/[^\n]/g, ' ');
   return String(html || '')
     .replace(/<!--[\s\S]*?-->/g, mask)
     .replace(/(<script\b[^>]*>)([\s\S]*?)(<\/script>)/gi, (_m, a, b, c) => a + mask(b) + c)
-    .replace(/(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi, (_m, a, b, c) => a + mask(b) + c);
+    .replace(/(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi, (_m, a, b, c) => a + mask(b) + c)
+    .replace(/(<template\b[^>]*>)([\s\S]*?)(<\/template>)/gi, (_m, a, b, c) => a + mask(b) + c)
+    .replace(/(<noscript\b[^>]*>)([\s\S]*?)(<\/noscript>)/gi, (_m, a, b, c) => a + mask(b) + c);
 }
 
 export function extractTags(html, tagNames) {
@@ -127,8 +129,73 @@ export function extractStyleBlocks(html) {
   return blocks;
 }
 
-export function isAriaHidden(el) {
-  return String(el.attrs['aria-hidden'] || '').toLowerCase() === 'true';
+export function extractTagsWithAttr(html, attrName) {
+  const targetAttr = String(attrName || '').toLowerCase();
+  const masked = maskNonMarkup(html);
+  const results = [];
+  const openRe = /<([a-z][a-z0-9:-]*)\b((?:[^>"']|"[^"]*"|'[^']*')*)\/?>/gi;
+  let match;
+  while ((match = openRe.exec(masked))) {
+    const rawAttrs = match[2] || '';
+    if (!rawAttrs.toLowerCase().includes(targetAttr)) continue;
+    const attrs = parseAttributes(rawAttrs);
+    if (!Object.hasOwn(attrs, targetAttr)) continue;
+    const tag = match[1].toLowerCase();
+    const rawOpen = html.slice(match.index, openRe.lastIndex);
+    results.push({
+      tag,
+      attrs,
+      rawOpen: sanitizeSnippet(rawOpen),
+      startOffset: match.index,
+      endOffset: openRe.lastIndex,
+      line: lineNumberAt(html, match.index),
+    });
+  }
+  return results;
+}
+
+export function extractHiddenRanges(html) {
+  const masked = maskNonMarkup(html);
+  const ranges = [];
+  const openRe = /<([a-z][a-z0-9:-]*)\b((?:[^>"']|"[^"]*"|'[^']*')*)\/?>/gi;
+  let match;
+  while ((match = openRe.exec(masked))) {
+    const rawAttrs = match[2] || '';
+    if (!/\b(?:hidden|aria-hidden)\b/i.test(rawAttrs)) continue;
+    const attrs = parseAttributes(rawAttrs);
+    const isHidden = Object.hasOwn(attrs, 'hidden') || String(attrs['aria-hidden'] || '').toLowerCase() === 'true';
+    if (!isHidden) continue;
+    const tag = match[1].toLowerCase();
+    const rawOpen = html.slice(match.index, openRe.lastIndex);
+    const selfClosing = rawOpen.endsWith('/>') || VOID_TAGS.has(tag);
+    let endOffset = openRe.lastIndex;
+    if (!selfClosing) {
+      const closeRe = new RegExp(`</?${tag}\\b[^>]*>`, 'gi');
+      closeRe.lastIndex = openRe.lastIndex;
+      let depth = 1;
+      let cm;
+      while ((cm = closeRe.exec(masked))) {
+        if (cm[0].startsWith('</')) depth--;
+        else if (!cm[0].endsWith('/>')) depth++;
+        if (depth === 0) {
+          endOffset = closeRe.lastIndex;
+          break;
+        }
+      }
+    }
+    ranges.push([match.index, endOffset]);
+  }
+  return ranges;
+}
+
+export function isAriaHidden(el, hiddenRanges = null) {
+  if (Object.hasOwn(el.attrs, 'hidden') || String(el.attrs['aria-hidden'] || '').toLowerCase() === 'true') {
+    return true;
+  }
+  if (Array.isArray(hiddenRanges)) {
+    return hiddenRanges.some(([s, e]) => el.startOffset >= s && el.startOffset < e);
+  }
+  return false;
 }
 
 export function hasAccessibleImgAlt(innerHtml) {

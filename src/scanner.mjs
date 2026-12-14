@@ -8,22 +8,30 @@ const MAX_HTML_BYTES = 2 * 1024 * 1024;
 const DEFAULT_TIMEOUT_MS = 15_000;
 const MAX_REDIRECTS = 5;
 
+const DENIED_NETS = new net.BlockList();
+for (const range of [
+  '0.0.0.0/8', '10.0.0.0/8', '100.64.0.0/10', '127.0.0.0/8', '168.63.129.16/32',
+  '169.254.0.0/16', '172.16.0.0/12', '192.0.0.0/24', '192.0.2.0/24', '192.31.196.0/24',
+  '192.52.193.0/24', '192.88.99.0/24', '192.168.0.0/16', '192.175.48.0/24',
+  '198.18.0.0/15', '198.51.100.0/24', '203.0.113.0/24', '224.0.0.0/3',
+  '::/128', '::1/128', 'fc00::/7', 'fe80::/10', 'ff00::/8',
+  '64:ff9b::/96', '100::/64', '2001::/23', '2001:db8::/32', '2002::/16', '3fff::/20', '3ffe::/16',
+]) {
+  const [base, bits] = range.split('/');
+  DENIED_NETS.addSubnet(base, Number(bits), net.isIP(base) === 4 ? 'ipv4' : 'ipv6');
+}
+
 export function isPrivateIp(ip) {
-  const clean = String(ip || '').replace(/^::ffff:/i, '');
-  if (net.isIPv4(clean)) {
-    const [a, b] = clean.split('.').map(Number);
-    if (a === 10 || a === 127 || a === 0) return true;
-    if (a === 169 && b === 254) return true;
-    if (a === 172 && b >= 16 && b <= 31) return true;
-    if (a === 192 && b === 168) return true;
-    if (a === 100 && b >= 64 && b <= 127) return true;
-    return false;
+  const raw = String(ip || '').trim().toLowerCase().replace(/^\[|\]$/g, '');
+  if (!raw || raw.includes('%')) return true;
+  if (raw.startsWith('::ffff:')) {
+    const v4 = raw.slice(7);
+    if (net.isIPv4(v4)) return DENIED_NETS.check(v4, 'ipv4');
+    return true;
   }
-  if (net.isIPv6(clean)) {
-    const lower = clean.toLowerCase();
-    return lower === '::1' || lower === '::' || lower.startsWith('fc') || lower.startsWith('fd') || lower.startsWith('fe80');
-  }
-  return false;
+  if (net.isIPv4(raw)) return DENIED_NETS.check(raw, 'ipv4');
+  if (net.isIPv6(raw)) return DENIED_NETS.check(raw, 'ipv6') || !/^[23][a-f0-9]{3}:/i.test(raw);
+  return true;
 }
 
 export async function assertSafeUrl(rawUrl, { allowPrivate = false, resolveHost = lookup } = {}) {
@@ -39,9 +47,9 @@ export async function assertSafeUrl(rawUrl, { allowPrivate = false, resolveHost 
   if (parsed.username || parsed.password) {
     throw new Error('Credentials in URL are not allowed.');
   }
-  const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  const host = parsed.hostname.toLowerCase().replace(/\.$/, '').replace(/^\[|\]$/g, '');
   if (!allowPrivate) {
-    if (host === 'localhost' || host.endsWith('.local') || host.endsWith('.internal')) {
+    if (!host || host === 'localhost' || /\.(?:localhost|local|localdomain|internal|home\.arpa|onion|invalid|test)$/.test(host)) {
       throw new Error(`Blocked private host "${host}". Pass --allow-private to scan local preview servers.`);
     }
     if (net.isIP(host)) {
@@ -50,8 +58,8 @@ export async function assertSafeUrl(rawUrl, { allowPrivate = false, resolveHost 
       }
     } else {
       const records = await resolveHost(host, { all: true });
-      if (records.some(r => isPrivateIp(r.address))) {
-        throw new Error(`Host "${host}" resolved to a private IP address. Pass --allow-private to override.`);
+      if (!Array.isArray(records) || !records.length || records.some(r => isPrivateIp(r.address))) {
+        throw new Error(`Host "${host}" resolved to a private or unverified IP address. Pass --allow-private to override.`);
       }
     }
   }
@@ -85,6 +93,10 @@ export async function fetchPageHtml(rawUrl, {
     }
     if (!res.ok) {
       throw new Error(`HTTP ${res.status} while fetching ${parsed.href}`);
+    }
+    const contentType = res.headers.get('content-type') || '';
+    if (!/^\s*(?:text\/html|application\/xhtml\+xml)\b/i.test(contentType)) {
+      throw new Error(`Expected HTML Content-Type, received "${contentType || 'none'}" at ${parsed.href}`);
     }
     const buf = Buffer.from(await res.arrayBuffer());
     if (buf.byteLength > MAX_HTML_BYTES) {

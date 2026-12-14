@@ -1,5 +1,5 @@
-import { appendFile, mkdir, writeFile } from 'node:fs/promises';
-import { dirname } from 'node:path';
+import { appendFile } from 'node:fs/promises';
+import { writeReport } from './print.mjs';
 import { scanPath, scanUrl } from './scanner.mjs';
 import { shouldFail } from './rules.mjs';
 import { formatMarkdown, formatReport, summarizeResults } from './report.mjs';
@@ -17,6 +17,15 @@ export async function runAction(env = process.env, deps = {}) {
   const reportFile = getActionInput('report-file', env);
   const timeoutMs = Number(getActionInput('timeout-ms', env) || 15000);
   const allowPrivate = getActionInput('allow-private', env).toLowerCase() === 'true';
+  const whiteLabelInput = getActionInput('white-label', env).toLowerCase();
+  if (whiteLabelInput && !['true', 'false'].includes(whiteLabelInput)) {
+    throw new Error('The "white-label" input must be "true" or "false".');
+  }
+  const whiteLabel = whiteLabelInput === 'true';
+
+  if (/[\r\n]/.test(reportFile)) {
+    throw new Error('The "report-file" input must be a single path on one line.');
+  }
 
   if (!urlInput && !fileInput) {
     throw new Error('Provide either "url" or "file" input to eaa-wcag-action.');
@@ -38,12 +47,9 @@ export async function runAction(env = process.env, deps = {}) {
 
   const summary = summarizeResults(results);
   const failed = shouldFail(results, failOn);
-  const output = formatReport(results, format);
+  const output = formatReport(results, format, { whiteLabel });
 
-  if (reportFile) {
-    await mkdir(dirname(reportFile), { recursive: true });
-    await writeFile(reportFile, output + '\n', 'utf8');
-  }
+  if (reportFile) await writeReport(reportFile, output, format, results);
 
   if (env.GITHUB_OUTPUT) {
     const lines = [
@@ -57,7 +63,7 @@ export async function runAction(env = process.env, deps = {}) {
   }
 
   if (env.GITHUB_STEP_SUMMARY) {
-    await appendFile(env.GITHUB_STEP_SUMMARY, formatMarkdown(results) + '\n', 'utf8');
+    await appendFile(env.GITHUB_STEP_SUMMARY, formatMarkdown(results, { whiteLabel }) + '\n', 'utf8');
   }
 
   return { summary, failed, output, results };
