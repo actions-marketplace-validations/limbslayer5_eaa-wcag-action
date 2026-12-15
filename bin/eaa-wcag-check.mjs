@@ -1,10 +1,14 @@
 #!/usr/bin/env node
 import { realpathSync } from 'node:fs';
+import { mkdir, stat } from 'node:fs/promises';
+import { dirname, relative } from 'node:path';
+import { collectUrls, pageLimit, readLogo } from '../src/batch.mjs';
+import { renderBadge, renderJUnit } from '../src/ci.mjs';
 import { writeReport } from '../src/print.mjs';
 import { fileURLToPath } from 'node:url';
 import { scanPath, scanUrl } from '../src/scanner.mjs';
 import { shouldFail } from '../src/rules.mjs';
-import { formatReport } from '../src/report.mjs';
+import { formatReport, redactPublisher, PKG_VERSION as TOOL_VERSION } from '../src/report.mjs';
 
 const HELP = `eaa-wcag-check — fast WCAG 2.2 AA & EU EAA HTML accessibility check
 
@@ -15,6 +19,16 @@ Usage:
 Options:
   --url <url>           Scan a public HTTP/HTTPS page (repeatable)
   --file <path>         Scan a local HTML file or directory (repeatable)
+  --sitemap <url|file>  Read an XML sitemap or sitemap index
+  --urls <file>         Read one public URL per line
+  --max-pages <n>       Batch page limit (1–100, default 10)
+  --brand-name <name>   Use the agency name and remove vendor promotion
+  --brand-logo <file>   Embed a local PNG or JPEG in HTML (up to 512 KiB)
+  --client-name <name>  Show the client name in HTML
+  --junit <file>        Write a JUnit test report
+  --badge-json <file>   Write a Shields endpoint document
+  --suggest-fixes       Show two-line before and after examples
+  -v, --version         Print the version
   --format <fmt>        text | json | markdown | sarif | pr-comment | html (default: text)
                         Markdown aliases: md, summary
   --fail-on <level>     critical | serious | moderate | minor | none (default: serious)
@@ -25,6 +39,11 @@ Options:
   -h, --help            Show this help
 
 Full browser WCAG 2.2 AA audit + copy-paste Code-Fix Pack: https://eaafixpack.com/`;
+
+const values = {
+  '--urls': 'urlsFile', '--sitemap': 'sitemap', '--brand-name': 'brandName', '--brand-logo': 'brandLogo',
+  '--client-name': 'clientName', '--junit': 'junit', '--badge-json': 'badgeJson', '--max-pages': 'maxPages',
+};
 
 export function parseCliArgs(argv) {
   const opts = {
@@ -48,7 +67,14 @@ export function parseCliArgs(argv) {
       return value;
     };
     if (a === '-h' || a === '--help') opts.help = true;
-    else if (a === '--url') opts.urls.push(takeValue());
+    else if (a === '-v' || a === '--version') opts.version = true;
+    else if (a === '--suggest-fixes') opts.suggestFixes = true;
+    else if (Object.hasOwn(values, a)) {
+      const value = takeValue().trim();
+      if (!value) throw new Error('Empty value for ' + a);
+      opts[values[a]] = a === '--max-pages' ? pageLimit(value) : value;
+      if (a === '--brand-name') opts.whiteLabel = true;
+    } else if (a === '--url') opts.urls.push(takeValue());
     else if (a === '--file') opts.files.push(takeValue());
     else if (a === '--format') opts.format = takeValue();
     else if (a === '--fail-on') opts.failOn = takeValue();
@@ -78,22 +104,55 @@ function isMainModule() {
 if (isMainModule()) {
   try {
     const opts = parseCliArgs(process.argv.slice(2));
-    if (opts.help || (!opts.urls.length && !opts.files.length)) {
+    if (opts.version) {
+      console.log(TOOL_VERSION);
+      process.exit(0);
+    }
+    if (opts.help || (!opts.urls.length && !opts.files.length && !opts.urlsFile && !opts.sitemap)) {
       console.log(HELP);
       process.exit(opts.help ? 0 : 2);
     }
-    const results = [];
-    for (const url of opts.urls) {
-      results.push(await scanUrl(url, { timeoutMs: opts.timeoutMs, allowPrivate: opts.allowPrivate }));
+    const batch = Boolean(opts.sitemap || opts.urlsFile || (opts.maxPages && opts.urls.length));
+    const input = batch ? await collectUrls(opts) : { urls: opts.urls, inputs: [] };
+    const logo = await readLogo(opts.brandLogo);
+    const errors = [];
+    const rawResults = [];
+    for (const url of input.urls) {
+      try {
+        rawResults.push(await scanUrl(url, { timeoutMs: opts.timeoutMs, allowPrivate: opts.allowPrivate }));
+      } catch (error) {
+        if (!batch && !opts.junit && !opts.badgeJson) throw error;
+        errors.push({ target: url, message: error.message });
+      }
     }
     for (const file of opts.files) {
-      results.push(...(await scanPath(file)));
+      rawResults.push(...(await scanPath(file)));
     }
+    const results = rawResults;
     const failed = shouldFail(results, opts.failOn);
-    const output = formatReport(results, opts.format, { whiteLabel: opts.whiteLabel, failOn: opts.failOn });
-    if (opts.out) await writeReport(opts.out, output, opts.format, results);
+    const output = formatReport(results, opts.format, { ...opts, batch, logo, truncated: input.truncated, errors });
+    const files = [];
+    if (opts.out) files.push([opts.out, output]);
+    if (opts.junit) files.push([opts.junit, renderJUnit(results, errors)]);
+    if (opts.badgeJson) files.push([opts.badgeJson, renderBadge(results, errors)]);
+    const reserved = [...input.inputs, opts.sitemap, opts.urlsFile, opts.brandLogo, ...opts.files,
+      ...results.map(r => r.target), process.env.GITHUB_STEP_SUMMARY, process.env.GITHUB_OUTPUT]
+      .filter(path => path && !/^https?:/i.test(path));
+    for (const [file] of files) {
+      if (reserved.some(path => !relative(path, file))) throw new Error('Use distinct paths for inputs and report files.');
+      reserved.push(file);
+      await mkdir(dirname(file), { recursive: true });
+      const existing = await stat(file).catch(error => {
+        if (error.code !== 'ENOENT') throw error;
+      });
+      if (existing && !existing.isFile()) throw new Error('Output must be a regular file.');
+    }
+    for (const [file, content] of files) {
+      await writeReport(file, opts.whiteLabel ? redactPublisher(content) : content, opts.format, results);
+    }
     console.log(output);
-    if (failed) process.exitCode = 1;
+    if (errors.length) process.exitCode = 2;
+    else if (failed) process.exitCode = 1;
   } catch (err) {
     console.error(`Error: ${err.message}`);
     process.exitCode = 2;

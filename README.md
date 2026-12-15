@@ -94,6 +94,65 @@ The file stays on the runner for subsequent steps. The GitHub Job Summary uses M
 - `1`: findings detected at or above `--fail-on` (values: `critical` / `serious` / `moderate` / `minor` / `none`).
 - `2`: invalid CLI flags or runtime fetch failure.
 
+## Agency audits
+
+Point the scanner at a sitemap (local file or HTTPS index) or at a text file with one public URL per line. Blank lines and lines starting with `#` are skipped, and duplicates or `#fragment` variants of one page count once toward the limit.
+
+```sh
+npx --yes github:limbslayer5/eaa-wcag-action --sitemap https://example.org/sitemap.xml --max-pages 10 --suggest-fixes --format html --out audit.html
+npx --yes github:limbslayer5/eaa-wcag-action --sitemap sitemap.xml --format html --out review.html
+npx --yes github:limbslayer5/eaa-wcag-action --urls urls.txt --brand-name "North Studio" --brand-logo studio.png --client-name "River Books" --suggest-fixes --format html --out client.html
+```
+
+To get a PDF, open the HTML file, choose Print / Save as PDF and turn off browser headers and footers so local paths stay out of the file. With `--brand-name` the report shows your agency instead of our offer. You can add a local PNG or JPEG logo up to 512 KiB; it is embedded in the report.
+
+By default up to 10 pages are scanned (maximum 100). At most 16 sitemaps are read, nested no deeper than three index levels. A local index may reference XML files inside its own directory or public HTTP(S) URLs. Every request goes through DNS and redirect checks, private addresses are blocked, and the default deadline is 15 seconds. Pages that fail to load get their own section in the report. Avoid URLs with sensitive query strings; printable and CI reports strip queries and fragments anyway. Keep `--allow-private` for trusted preview environments.
+
+`--suggest-fixes` adds a short two-line example for each supported rule in every output format. Check each example against your own markup, since your source files are never modified. If you would rather hand the work off, our [48-hour patch packs](https://eaafixpack.com/#pricing) (€290 / €590) come with a 100% retest guarantee.
+
+For GitHub Actions, set `suggest-fixes: 'true'` under `with`. `--fail-on` controls the exit status. A page fetch error returns 2 even with `--fail-on none`.
+
+## GitLab CI and Bitbucket Pipelines
+
+Replace the example URL with your own public page. Keep report collection enabled even when the job fails.
+
+**.gitlab-ci.yml**
+
+```yaml
+accessibility:
+  image: node:22
+  script:
+    - npx --yes github:limbslayer5/eaa-wcag-action --url https://example.org/ --junit test-reports/audit.xml --badge-json badge.json
+  artifacts:
+    when: always
+    reports:
+      junit: test-reports/audit.xml
+    paths:
+      - test-reports/audit.xml
+      - badge.json
+```
+
+**bitbucket-pipelines.yml**
+
+```yaml
+image: node:22
+pipelines:
+  default:
+    - step:
+        name: Accessibility review
+        script:
+          - npx --yes github:limbslayer5/eaa-wcag-action --url https://example.org/ --junit test-reports/audit.xml --badge-json badge.json
+        artifacts:
+          - test-reports/audit.xml
+          - badge.json
+```
+
+In JUnit, findings appear as failures and pages that could not be scanned appear as errors. For a README badge, publish only `badge.json` at a stable HTTPS URL and put that URL into the Shields endpoint below.
+
+```md
+![Accessibility](https://img.shields.io/endpoint?url=https%3A%2F%2Fexample.org%2Fbadge.json)
+```
+
 ## Rules checked
 
 | Rule ID | Severity | Standard | What it catches |
@@ -124,7 +183,7 @@ The file stays on the runner for subsequent steps. The GitHub Job Summary uses M
 
 ## Action inputs and outputs
 
-Inputs: `url`, `file`, `fail-on` (`serious`), `format` (`markdown` by default, also `md`, `summary`, `html`, `json`, `text`, `pr-comment` or `sarif`), `report-file`, `timeout-ms` (`15000`), `allow-private` (`false`), `white-label` (`false`).
+Inputs: `url`, `file`, `fail-on` (`serious`), `format` (`markdown` by default, also `md`, `summary`, `html`, `json`, `text`, `pr-comment` or `sarif`), `report-file`, `timeout-ms` (`15000`), `allow-private` (`false`), `white-label` (`false`), `suggest-fixes` (`false`).
 
 Outputs: `issues-count`, `critical-count`, `serious-count`, `passed`, `report-path`.
 
