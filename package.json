@@ -1,7 +1,7 @@
 {
   "name": "eaa-wcag-action",
-  "version": "1.1.0",
-  "description": "Fast zero-dependency WCAG 2.2 AA & European Accessibility Act (EAA) checker for CI, GitHub Actions, and local storefronts.",
+  "version": "1.2.0",
+  "description": "Fast zero-dependency WCAG 2.2 AA, EAA, EU AI Act Art. 50 & Consent Mode v2 checker for CI, GitHub Actions, and local storefronts.",
   "type": "module",
   "license": "MIT",
   "homepage": "https://eaafixpack.com/",
@@ -17,6 +17,8 @@
     "wcag-2-2",
     "eaa",
     "european-accessibility-act",
+    "eu-ai-act",
+    "consent-mode",
     "accessibility",
     "a11y",
     "github-action",
@@ -35,7 +37,7 @@
     "node": ">=20.0.0"
   },
   "scripts": {
-    "test": "node --test tests/eaa-wcag-action.test.mjs"
+    "test": "node --test tests/eaa-wcag-action.test.mjs tests/transparency.test.mjs"
   },
   "files": [
     "LICENSE",

@@ -15,13 +15,13 @@ Usage:
 Options:
   --url <url>           Scan a public HTTP/HTTPS page (repeatable)
   --file <path>         Scan a local HTML file or directory (repeatable)
-  --format <fmt>        text | json | markdown | sarif | html (default: text)
+  --format <fmt>        text | json | markdown | sarif | pr-comment | html (default: text)
                         Markdown aliases: md, summary
   --fail-on <level>     critical | serious | moderate | minor | none (default: serious)
   --out <path>          Write report to a file in addition to stdout
   --timeout-ms <ms>     HTTP fetch timeout in ms (default: 15000)
   --allow-private       Allow scanning localhost / private network hosts
-  --white-label         Strip vendor URLs/promo copy and emit W3C WCAG URIs in SARIF
+  --white-label         Strip vendor URLs/promo copy and preserve reference links in SARIF
   -h, --help            Show this help
 
 Full browser WCAG 2.2 AA audit + copy-paste Code-Fix Pack: https://eaafixpack.com/`;
@@ -89,10 +89,11 @@ if (isMainModule()) {
     for (const file of opts.files) {
       results.push(...(await scanPath(file)));
     }
-    const output = formatReport(results, opts.format, { whiteLabel: opts.whiteLabel });
+    const failed = shouldFail(results, opts.failOn);
+    const output = formatReport(results, opts.format, { whiteLabel: opts.whiteLabel, failOn: opts.failOn });
     if (opts.out) await writeReport(opts.out, output, opts.format, results);
     console.log(output);
-    if (shouldFail(results, opts.failOn)) process.exitCode = 1;
+    if (failed) process.exitCode = 1;
   } catch (err) {
     console.error(`Error: ${err.message}`);
     process.exitCode = 2;
