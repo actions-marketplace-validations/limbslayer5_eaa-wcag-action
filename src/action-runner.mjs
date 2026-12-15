@@ -18,6 +18,11 @@ export async function runAction(env = process.env, deps = {}) {
   const reportFile = getActionInput('report-file', env);
   const timeoutMs = Number(getActionInput('timeout-ms', env) || 15000);
   const allowPrivate = getActionInput('allow-private', env).toLowerCase() === 'true';
+  const fixes = getActionInput('suggest-fixes', env).toLowerCase();
+  if (fixes && !['true', 'false'].includes(fixes)) {
+    throw new Error('Use true or false for suggest-fixes.');
+  }
+  const suggestFixes = fixes === 'true';
   const whiteLabelInput = getActionInput('white-label', env).toLowerCase();
   if (whiteLabelInput && !['true', 'false'].includes(whiteLabelInput)) {
     throw new Error('The "white-label" input must be "true" or "false".');
@@ -53,13 +58,13 @@ export async function runAction(env = process.env, deps = {}) {
   const summary = summarizeResults(results);
   const failed = shouldFail(results, failOn);
   const output = formatReport(results, format, {
-    whiteLabel, failOn, baseDir: env.GITHUB_WORKSPACE || process.cwd(),
+    whiteLabel, suggestFixes, failOn, baseDir: env.GITHUB_WORKSPACE || process.cwd(),
   });
 
   if (reportFile) await writeReport(reportFile, output, format, results);
 
   if (env.GITHUB_STEP_SUMMARY) {
-    const markdown = format === 'pr-comment' ? output : formatMarkdown(results, { whiteLabel });
+    const markdown = format === 'pr-comment' ? output : formatMarkdown(results, { whiteLabel, suggestFixes });
     await appendFile(env.GITHUB_STEP_SUMMARY, markdown + '\n', 'utf8');
   }
 

@@ -1,3 +1,4 @@
+import { appendSuggestions } from './fixes.mjs';
 import { readFileSync } from 'node:fs';
 import { parseAttributes } from './html-parser.mjs';
 import { RULE_CATALOG, shouldFail } from './rules.mjs';
@@ -13,13 +14,13 @@ const PRICING = `${PRODUCT_URL}#pricing`;
 const OFFER = 'Need merge-ready patches in 48h?';
 const PLANS = '€290 Core / €590 Agency White-Label';
 
-const PKG_VERSION = (() => {
-  try {
-    return JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version || '1.0.0';
-  } catch {
-    return '1.0.0';
-  }
-})();
+const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+// Derive the publisher from package metadata, including in downstream forks.
+const publisher = new URL(pkg.repository.url).pathname.split('/')[1];
+export function redactPublisher(output) {
+  return publisher ? output.replace(new RegExp(publisher.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), '[…]') : output;
+}
+export const PKG_VERSION = pkg.version || '1.0.0';
 
 export const RULE_HELP_URIS = {
   'ai-chatbot-disclosure': 'https://eur-lex.europa.eu/eli/reg/2024/1689/oj',
@@ -64,13 +65,13 @@ export function buildFixPackUrl(results) {
   return PRICING;
 }
 
-export function formatText(results, { whiteLabel = false } = {}) {
+export function formatText(results, { whiteLabel = false, suggestFixes = false } = {}) {
   const s = summarizeResults(results);
   const lines = [
     `EAA & WCAG 2.2 AA Check — ${s.targets} target(s), ${s.total} issue(s) (critical: ${s.critical}, serious: ${s.serious}, moderate: ${s.moderate}, minor: ${s.minor})`,
   ];
   for (const r of results) {
-    lines.push('', `Target: ${r.target} (${r.total} issue(s))`);
+    lines.push('', `Target: ${whiteLabel ? targetLabel(r.target) : r.target} (${r.total} issue(s))`);
     if (!r.findings.length) {
       lines.push('  PASS — no static WCAG 2.2 AA / EAA issues detected.');
       continue;
@@ -86,6 +87,8 @@ export function formatText(results, { whiteLabel = false } = {}) {
     '',
     'Note: Static HTML checks catch structural issues quickly in CI. Full WCAG 2.2 AA & EU EAA readiness also requires headless browser color contrast, keyboard focus-obscured, and 24x24px target-size audits.',
   );
+  if (suggestFixes) appendSuggestions(lines, results);
+  if (suggestFixes && !whiteLabel && s.total) lines.push('', 'The full 48-hour patch pack includes a 100% retest guarantee.');
   if (!whiteLabel) {
     const ctaUrl = buildFixPackUrl(results);
     lines.push(`Order 48h WCAG 2.2 AA Fix Pack (${PLANS}) — merge-ready .patch files, zero admin access: ${ctaUrl}`);
@@ -100,7 +103,7 @@ function displayDetails(finding) {
     : finding.details;
 }
 
-export function formatMarkdown(results, { whiteLabel = false } = {}) {
+export function formatMarkdown(results, { whiteLabel = false, suggestFixes = false } = {}) {
   const s = summarizeResults(results);
   const lines = [
     '## EAA & WCAG 2.2 AA Check Summary',
@@ -122,9 +125,10 @@ export function formatMarkdown(results, { whiteLabel = false } = {}) {
     }
     lines.push('');
   }
+  if (suggestFixes) appendSuggestions(lines, results, true);
   if (!whiteLabel && s.total > 0) {
     const ctaUrl = buildFixPackUrl(results);
-    lines.push(`> **${OFFER}** [${PLANS}](${ctaUrl}). All communication by email.`);
+    lines.push(`> **${OFFER}** [${PLANS}](${ctaUrl}). 100% retest guarantee. All communication by email.`);
   }
   return lines.join('\n');
 }
@@ -157,19 +161,29 @@ function findingCard(f) {
 </article>`;
 }
 
-export function formatHtml(results, { whiteLabel = false } = {}) {
+export function formatHtml(results, options = {}) {
+  const whiteLabel = options.whiteLabel || options.brandName;
   const summary = summarizeResults(results);
-  const ctaUrl = buildFixPackUrl(results);
-  return reportDocument(results, summary, LEVELS, findingCard, {
+  const ctaUrl = PRICING;
+  const document = reportDocument(results, summary, LEVELS, findingCard, {
+    client: 'Prepared for', print: 'Print / Save as PDF', start: 'Start Here',
+    triage: 'Review critical issues first. Check shared templates before editing individual pages, then retest every affected page.',
+    partial: 'Some pages were unavailable. Retry them before drawing conclusions about the whole site.',
+    truncated: 'The page limit was reached. Only the selected pages appear below.',
+    patterns: 'Severity by page template', path: 'Path pattern', pages: 'Pages', total: 'Total',
+    grouping: 'Templates are inferred from URL paths. Numeric IDs and UUIDs are grouped together.',
+    targets: 'Pages and files', page: 'Target', copy: 'Copy corrected example', copied: 'Copied',
+    manual: 'Text selected. Press Ctrl+C or ⌘C.',
     lang: 'en', title: 'WCAG 2.2 AA / EAA', subtitle: 'Accessibility review · Static HTML',
     totals: `Targets checked: ${summary.targets} · Findings: ${summary.total}`,
     empty: 'No targets were scanned.',
     clean: 'No issues detected by the static checks.',
     scope: 'Check keyboard navigation, visible focus and colour contrast in a browser before signing off. This report covers static HTML only.',
     offer: !whiteLabel && summary.total > 0
-      ? `<aside><h2>${OFFER}</h2><p><a href="${htmlText(ctaUrl)}">${PLANS}</a> · All communication by email.</p></aside>`
+      ? `<aside><h2>${OFFER}</h2><p><a href="${htmlText(ctaUrl)}">${PLANS}</a> · 100% retest guarantee. All communication by email.</p></aside>`
       : '',
-  });
+  }, options);
+  return whiteLabel ? redactPublisher(document) : document;
 }
 
 const EXAMPLES = {
@@ -218,11 +232,12 @@ function fixExample(f) {
   return label + '\n' + field;
 }
 
-export function formatPrComment(results, { whiteLabel = false, failOn, baseDir } = {}) {
+export function formatPrComment(results, { whiteLabel = false, failOn, baseDir, suggestFixes = false, errors = [] } = {}) {
   const top = topFindings(results, Object.keys(LEVELS), baseDir);
   const summary = summarizeResults(results);
+  if (!summary.targets && errors.length) return '## Scan incomplete';
   if (!summary.targets) return '## Accessibility and privacy · `⚪ NO TARGETS`';
-  const badge = shouldFail(results, failOn) ? '❌ FAIL' : '✅ PASS';
+  const badge = errors.length ? '⚠ INCOMPLETE' : shouldFail(results, failOn) ? '❌ FAIL' : '✅ PASS';
   const lines = [
     `## Accessibility and privacy · \`${badge}\``,
     `Targets checked: ${summary.targets} · Findings: ${summary.total} · Critical: ${summary.critical}`,
@@ -234,10 +249,15 @@ export function formatPrComment(results, { whiteLabel = false, failOn, baseDir }
   }
   const first = top[0].finding;
   lines.push('', `**${tableCell(first.title)}**`, '', markdownText(first.fix));
-  const example = fixExample(first);
-  if (example) {
-    lines.push('', 'Example for the first row. Adapt the content to the page.', '```html', example, '```');
+  if (suggestFixes) {
+    appendSuggestions(lines, results, true);
+  } else {
+    const example = fixExample(first);
+    if (example) {
+      lines.push('', 'Example for the first row. Adapt the content to the page.', '```html', example, '```');
+    }
   }
+  if (suggestFixes && !whiteLabel) lines.push('', 'The full 48-hour patch pack includes a retest.');
   if (!whiteLabel) lines.push('', `[Get the full accessibility Fix Pack with ready-to-apply patches](${PRICING})`);
   return lines.join('\n');
 }
@@ -313,6 +333,29 @@ export function formatSarif(results, { whiteLabel = false, baseDir } = {}) {
 
 export function formatReport(results, format = 'text', options = {}) {
   const fmt = String(format || 'text').toLowerCase();
+  const whiteLabel = Boolean(options.whiteLabel || options.brandName);
+  const errors = options.errors ?? [];
+  const settings = { ...options, whiteLabel };
+  let output = render(results, fmt, settings);
+  if (fmt === 'json' && (errors.length || options.truncated)) {
+    const failures = errors.map(e => ({ target: targetLabel(e.target), message: e.message }));
+    output = JSON.stringify({ ...JSON.parse(output), errors: failures, truncated: Boolean(options.truncated) }, null, 2);
+  } else if (fmt === 'sarif' && errors.length) {
+    const sarif = JSON.parse(output);
+    sarif.runs[0].invocations = [{
+      executionSuccessful: false,
+      toolExecutionNotifications: errors.map(e => ({ level: 'error', message: { text: targetLabel(e.target) + ' · ' + e.message } })),
+    }];
+    output = JSON.stringify(sarif, null, 2);
+  } else if (!['json', 'sarif', 'html'].includes(fmt)) {
+    const notes = errors.map(e => tableCell(targetLabel(e.target)) + ' · ' + tableCell(e.message));
+    if (options.truncated) notes.push('Page limit reached.');
+    if (notes.length) output += '\n\n' + notes.join('\n');
+  }
+  return whiteLabel ? redactPublisher(output) : output;
+}
+
+function render(results, fmt, options) {
   const { whiteLabel = false } = options;
   if (fmt === 'json') {
     return JSON.stringify({
