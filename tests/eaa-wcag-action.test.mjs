@@ -229,7 +229,7 @@ test('white-label mode strips all vendor links/promo copy, emits W3C WCAG URIs, 
 
 test('EU-27 language rules, zero Russian strings, :focus:not(:focus-visible) safe, minor multiple h1, template/noscript/hidden masking, all-tag tabindex', async () => {
   const rulesSrc = await readFile(join(root, 'src', 'rules.mjs'), 'utf8');
-  assert.doesNotMatch(rulesSrc, /[А-Яа-яЁё]/);
+  assert.doesNotMatch(rulesSrc, /\p{Script=Cyrillic}/u);
 
   const euClean = `<!doctype html>
   <html lang="pl"><head><title>Sklep</title>

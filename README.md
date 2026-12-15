@@ -9,60 +9,69 @@ Run it on static build output (`dist/`, `out/`, `.html` files) or live storefron
 ## Why teams use it in CI
 
 - Runs in milliseconds on plain Node.js 20+ with no browser download or third-party packages.
-- Checks 14 deterministic WCAG 2.2 AA and EU EAA (Directive 2019/882) rules with exact line numbers.
+- Runs 14 accessibility checks plus four checks for AI disclosures and consent controls.
 - Exports print-ready HTML, plain text, JSON, GitHub Job Summary Markdown, and SARIF 2.1.0 for GitHub Code Scanning.
 - Blocks SSRF by default when scanning URLs (opt in with `--allow-private` for local CI preview servers).
 
-## Quick start: GitHub Action
+## GitHub Code Scanning
+
+Scan tracked HTML files so GitHub can match each alert to a line in the commit. Replace `public/` with your build or template directory.
 
 ```yaml
-name: Accessibility Check
+name: Accessibility and privacy
 on: [pull_request]
-
+permissions:
+  contents: read
+  security-events: write
+  actions: read
 jobs:
-  eaa-wcag:
+  scan:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: limbslayer5/eaa-wcag-action@v1
+        id: scan
         with:
-          file: dist/
+          file: public/
           fail-on: serious
           format: sarif
           report-file: eaa-wcag.sarif
+      - uses: github/codeql-action/upload-sarif@v4
+        if: ${{ !cancelled() && steps.scan.outputs.report-path != '' }}
+        with:
+          sarif_file: ${{ steps.scan.outputs.report-path }}
+          category: eaa-wcag
 ```
 
-To check a staging storefront URL instead of local HTML files:
+The report is written even when findings fail the step. The upload requires [GitHub Code Scanning access](https://docs.github.com/en/code-security/how-tos/find-and-fix-code-vulnerabilities/integrate-with-existing-tools/upload-sarif-file). SARIF uses repository-relative paths and one-based lines. For live pages use `url: https://example.com/`. The report retains the page URL without credentials, query or fragment. GitHub may not be able to annotate a URL or an untracked build file.
+
+## CLI and pull request comments
+
+Run directly with Node.js 20+ via `npx` or from a local checkout:
+
+```bash
+npx --yes github:limbslayer5/eaa-wcag-action --url https://example.com --format md
+npx --yes github:limbslayer5/eaa-wcag-action --file ./dist --format sarif --out eaa-wcag.sarif --fail-on serious
+npx --yes github:limbslayer5/eaa-wcag-action --file ./dist --format pr-comment --out comment.md --white-label
+```
+
+For the same compact Markdown in the job summary and a file, change the check step to the following and omit the upload step.
 
 ```yaml
-      - uses: limbslayer5/eaa-wcag-action@v1
-        with:
-          url: |
-            https://example.com/
-            https://example.com/checkout
-          fail-on: critical
+- uses: limbslayer5/eaa-wcag-action@v1
+  with:
+    file: public/
+    format: pr-comment
+    report-file: comment.md
+    white-label: 'true'
 ```
 
-## Quick start: CLI
-
-Run directly via GitHub with Node.js 20+:
-
-```bash
-npx --yes github:limbslayer5/eaa-wcag-action --url https://example.com --format markdown
-```
-
-Or run from a local clone:
-
-```bash
-node ./bin/eaa-wcag-check.mjs --file ./dist/index.html
-node ./bin/eaa-wcag-check.mjs --url https://example.com --format markdown
-node ./bin/eaa-wcag-check.mjs --file ./dist --format sarif --out eaa-wcag.sarif --fail-on serious
-```
+The Action generates the text locally. It never posts to a PR. The badge follows `fail-on`, so `none` permits findings. The table shows up to five rules, ordered by severity, with counts and a file or URL for each. The first critical finding gets a code example. Adapt labels and image descriptions to the actual content. White-label mode removes the Fix Pack link and keeps the remediation steps.
 
 ### Share a report with a client
 
 ```bash
-node ./bin/eaa-wcag-check.mjs --file ./dist --format html --white-label --out accessibility.html
+npx --yes github:limbslayer5/eaa-wcag-action --file ./dist --format html --white-label --out accessibility.html
 ```
 
 Open the file offline or choose **Print → Save as PDF**. Each finding lists the source line with its selector and suggested fix. Keep the report outside the scanned directory so the next run skips it, while the usual `--fail-on` threshold still applies.
@@ -103,10 +112,19 @@ The file stays on the runner for subsequent steps. The GitHub Job Summary uses M
 | `skip-link` | moderate | WCAG 2.4.1 A | `<nav>` present without a skip-to-content link |
 | `heading-order` | moderate | WCAG 1.3.1 / 2.4.6 AA | Missing `<h1>`, duplicate `<h1>`, or skipped heading levels |
 | `eaa-accessibility-statement` | minor | EAA Annex V | Missing footer link to an accessibility statement |
+| `ai-chatbot-disclosure` | moderate | EU AI Act Art. 50 | Chatbot markup without a clear AI notice |
+| `ai-generated-content-disclosure` | moderate | EU AI Act Art. 50 | Explicit synthetic content markers without a disclosure |
+| `consent-default-denied` | moderate | Consent Mode v2 | No complete inline denied default before Google measurement or GTM |
+| `tracking-before-consent` | serious | Tracking order | Google, Meta or TikTok code may run before a recognizable control |
+
+### Interpreting the new checks
+
+- [Article 50](https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-50) distinguishes provider duties, such as machine-readable marking, from disclosure duties for certain uses. The scanner looks for explicit widget or content markers and English disclosure cues, including captions and accessible labels. Check the first interaction, other languages, media metadata, applicable roles and exceptions manually.
+- The [Consent Mode v2 setup guide](https://developers.google.com/tag-platform/security/guides/consent) describes defaults and updates. Where opt-in is required, the scanner looks for `analytics_storage`, `ad_storage`, `ad_user_data` and `ad_personalization` set to `denied` before Google measurement. An async library can load before the inline default. Meta and TikTok need their own controls. Verify regional defaults, consent manager settings and actual requests in a browser. HTML alone cannot prove that data was sent.
 
 ## Action inputs and outputs
 
-Inputs: `url`, `file`, `fail-on` (`serious`), `format` (`markdown` by default, also `md`, `summary`, `html`, `json`, `text` or `sarif`), `report-file`, `timeout-ms` (`15000`), `allow-private` (`false`), `white-label` (`false`).
+Inputs: `url`, `file`, `fail-on` (`serious`), `format` (`markdown` by default, also `md`, `summary`, `html`, `json`, `text`, `pr-comment` or `sarif`), `report-file`, `timeout-ms` (`15000`), `allow-private` (`false`), `white-label` (`false`).
 
 Outputs: `issues-count`, `critical-count`, `serious-count`, `passed`, `report-path`.
 

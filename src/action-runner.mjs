@@ -1,4 +1,5 @@
 import { appendFile } from 'node:fs/promises';
+import { relative } from 'node:path';
 import { writeReport } from './print.mjs';
 import { scanPath, scanUrl } from './scanner.mjs';
 import { shouldFail } from './rules.mjs';
@@ -13,7 +14,7 @@ export async function runAction(env = process.env, deps = {}) {
   const urlInput = getActionInput('url', env);
   const fileInput = getActionInput('file', env);
   const failOn = getActionInput('fail-on', env) || 'serious';
-  const format = getActionInput('format', env) || 'markdown';
+  const format = getActionInput('format', env).toLowerCase() || 'markdown';
   const reportFile = getActionInput('report-file', env);
   const timeoutMs = Number(getActionInput('timeout-ms', env) || 15000);
   const allowPrivate = getActionInput('allow-private', env).toLowerCase() === 'true';
@@ -25,6 +26,10 @@ export async function runAction(env = process.env, deps = {}) {
 
   if (/[\r\n]/.test(reportFile)) {
     throw new Error('The "report-file" input must be a single path on one line.');
+  }
+
+  if (reportFile && [env.GITHUB_OUTPUT, env.GITHUB_STEP_SUMMARY].some(p => p && !relative(p, reportFile))) {
+    throw new Error('Use a separate "report-file" path from the GitHub output and summary files.');
   }
 
   if (!urlInput && !fileInput) {
@@ -47,9 +52,16 @@ export async function runAction(env = process.env, deps = {}) {
 
   const summary = summarizeResults(results);
   const failed = shouldFail(results, failOn);
-  const output = formatReport(results, format, { whiteLabel });
+  const output = formatReport(results, format, {
+    whiteLabel, failOn, baseDir: env.GITHUB_WORKSPACE || process.cwd(),
+  });
 
   if (reportFile) await writeReport(reportFile, output, format, results);
+
+  if (env.GITHUB_STEP_SUMMARY) {
+    const markdown = format === 'pr-comment' ? output : formatMarkdown(results, { whiteLabel });
+    await appendFile(env.GITHUB_STEP_SUMMARY, markdown + '\n', 'utf8');
+  }
 
   if (env.GITHUB_OUTPUT) {
     const lines = [
@@ -60,10 +72,6 @@ export async function runAction(env = process.env, deps = {}) {
       `report-path=${reportFile || ''}`,
     ].join('\n') + '\n';
     await appendFile(env.GITHUB_OUTPUT, lines, 'utf8');
-  }
-
-  if (env.GITHUB_STEP_SUMMARY) {
-    await appendFile(env.GITHUB_STEP_SUMMARY, formatMarkdown(results, { whiteLabel }) + '\n', 'utf8');
   }
 
   return { summary, failed, output, results };

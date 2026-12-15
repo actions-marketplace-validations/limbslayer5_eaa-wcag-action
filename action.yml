@@ -1,5 +1,5 @@
 name: 'EAA & WCAG 2.2 AA Check'
-description: 'Zero-dependency WCAG 2.2 AA & EU Accessibility Act (EAA) HTML/ARIA/focus check with SARIF and Job Summary reports.'
+description: 'Check WCAG 2.2 AA, EAA, AI Act Art. 50 disclosures and Consent Mode v2. Export SARIF and PR comments without dependencies.'
 branding:
   icon: 'check-circle'
   color: 'blue'
@@ -17,11 +17,11 @@ inputs:
     required: false
     default: 'serious'
   format:
-    description: 'Report format for stdout and report-file: text, json, markdown (md or summary), sarif, or html.'
+    description: 'Report format for stdout and report-file: text, json, markdown (md or summary), sarif, pr-comment, or html.'
     required: false
     default: 'markdown'
   report-file:
-    description: 'Optional path to save the report (e.g. report.html, eaa-wcag.sarif, or report.json).'
+    description: 'Optional path to save the report (e.g. report.html, eaa-wcag.sarif, or comment.md).'
     required: false
     default: ''
   timeout-ms:
@@ -33,12 +33,12 @@ inputs:
     required: false
     default: 'false'
   white-label:
-    description: 'Set to "true" to strip vendor links/promotional copy and use official W3C WCAG URIs in SARIF and summaries.'
+    description: 'Set to "true" to strip vendor links/promotional copy and keep technical references in SARIF and summaries.'
     required: false
     default: 'false'
 outputs:
   issues-count:
-    description: 'Total number of WCAG 2.2 AA / EAA issues detected.'
+    description: 'Total number of accessibility, AI disclosure and consent findings.'
   critical-count:
     description: 'Number of critical issues detected.'
   serious-count:

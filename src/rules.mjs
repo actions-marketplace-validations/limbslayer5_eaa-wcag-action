@@ -7,6 +7,7 @@ import {
   hasAccessibleSvgTitle,
   isAriaHidden,
 } from './html-parser.mjs';
+import { transparencyFindings } from './transparency.mjs';
 
 export const SEVERITY_RANK = {
   critical: 4,
@@ -127,6 +128,38 @@ export const RULE_CATALOG = {
     eaa: 'Directive (EU) 2019/882 Annex V — Accessibility Statement',
     title: 'No accessibility statement link detected on page',
     fix: 'Publish an /accessibility page describing WCAG 2.2 AA status and feedback channel, and link it in the footer.',
+  },
+  'ai-chatbot-disclosure': {
+    id: 'ai-chatbot-disclosure',
+    severity: 'moderate',
+    wcag: 'EU AI Act Article 50(1), (5)',
+    eaa: 'Regulation (EU) 2024/1689 — Direct interaction with AI',
+    title: 'Possible AI chatbot without a clear AI disclosure',
+    fix: 'If people interact with AI and this is not obvious, identify it clearly and accessibly by the first interaction.',
+  },
+  'ai-generated-content-disclosure': {
+    id: 'ai-generated-content-disclosure',
+    severity: 'moderate',
+    wcag: 'EU AI Act Article 50(2), (4), (5)',
+    eaa: 'Regulation (EU) 2024/1689 — Synthetic content',
+    title: 'Possible synthetic content without an AI label',
+    fix: 'Check the applicable role and exceptions. Review machine-readable marking for providers and accessible disclosure for covered deepfakes or public-interest text.',
+  },
+  'consent-default-denied': {
+    id: 'consent-default-denied',
+    severity: 'moderate',
+    wcag: 'Google Consent Mode v2',
+    eaa: 'Google tag configuration — Default consent state',
+    title: 'No complete denied consent default detected for Google tags',
+    fix: 'Where consent is required, set ad_storage, analytics_storage, ad_user_data and ad_personalization to denied before measurement, then update them after the user chooses.',
+  },
+  'tracking-before-consent': {
+    id: 'tracking-before-consent',
+    severity: 'serious',
+    wcag: 'Tag consent sequencing',
+    eaa: 'Google, Meta and TikTok — Consent controls',
+    title: 'Tracking code may run before consent',
+    fix: 'Where required, gate the tag behind the user’s choice or set vendor-specific consent controls before initialization. Verify network requests in a fresh browser session.',
   },
 };
 
@@ -404,6 +437,10 @@ export function analyzeHtml(html, { target = 'input.html' } = {}) {
       'No link to an Accessibility Statement was found on this page (required under EU EAA Annex V for covered EU storefronts).',
       { line: 1, snippet: '<footer>' },
     ));
+  }
+
+  for (const { ruleId, details, line } of transparencyFindings(source, hiddenRanges)) {
+    findings.push(makeFinding(ruleId, details, { line }));
   }
 
   const counts = { critical: 0, serious: 0, moderate: 0, minor: 0 };
