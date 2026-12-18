@@ -1,0 +1,79 @@
+name: Publish Docker Image
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - package.json
+      - bin/**
+      - src/**
+      - .github/workflows/docker-publish.yml
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read package version
+        id: pkg
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Smoke test image locally
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: eaafixpack/eaa-wcag-action:smoke
+
+      - name: Verify container CLI
+        run: |
+          VER="$(docker run --rm eaafixpack/eaa-wcag-action:smoke --version)"
+          echo "Container version: $VER"
+          test "$VER" = "${{ steps.pkg.outputs.version }}"
+          mkdir -p "${{ runner.temp }}/site"
+          cat <<'EOF' > "${{ runner.temp }}/site/index.html"
+          <!doctype html>
+          <html lang="en">
+          <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Smoke Storefront</title></head>
+          <body>
+            <a href="#main">Skip to main content</a>
+            <header><nav><a href="/cart">Cart</a></nav></header>
+            <main id="main"><h1>Catalog</h1><img src="/a.jpg" alt="Product photo"></main>
+            <footer><a href="/accessibility">Accessibility statement</a></footer>
+          </body>
+          </html>
+          EOF
+          docker run --rm -v "${{ runner.temp }}/site:/scan:ro" eaafixpack/eaa-wcag-action:smoke --file /scan/index.html --fail-on minor
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push multi-arch image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            eaafixpack/eaa-wcag-action:latest
+            eaafixpack/eaa-wcag-action:${{ steps.pkg.outputs.version }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
