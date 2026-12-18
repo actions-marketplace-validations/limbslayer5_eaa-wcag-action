@@ -1,0 +1,58 @@
+version: 1.3.0
+name: gdpr-consent-mode-v2-policy
+displayName: GDPR Consent Mode v2 & EU AI Act Policy
+createdAt: 2026-12-19T00:00:00Z
+description: OPA Rego v1 policy for Google Consent Mode v2 default-denied signals, pre-consent tracker leaks, and EU AI Act Art. 50 disclosures.
+logoPath: logo.png
+license: MIT
+homeURL: https://eaafixpack.com/gdpr/
+appVersion: 1.3.0
+category: security
+keywords:
+  - gdpr
+  - consent-mode-v2
+  - cmp
+  - privacy
+  - eu-ai-act
+  - ecommerce
+  - gtag
+  - gtm
+  - tracking
+  - opa
+  - conftest
+  - security
+  - compliance
+links:
+  - name: GDPR Consent Fix-Pack & Free Checklist
+    url: https://eaafixpack.com/gdpr/
+  - name: Order Consent Fix-Pack (EUR 490)
+    url: https://app.lava.top/products/d770d8f3-6fc2-4deb-a34b-ef48827df582?currency=EUR&language=en
+  - name: EU AI Act & Speed Fix Pack
+    url: https://eaafixpack.com/ai-speed/
+  - name: EU/UK B2B Invoice (EasyStaff SEPA)
+    url: https://eaafixpack.com/gdpr/#request
+  - name: Source & CLI (GitHub)
+    url: https://github.com/limbslayer5/eaa-wcag-action
+maintainers:
+  - name: Alexey Pavlov
+    email: alexey@eaafixpack.com
+provider:
+  name: EAA Fix Pack
+screenshots:
+  - title: Consent Fix-Pack — Google Consent Mode v2 & Pre-Consent Tracker Audit
+    url: https://eaafixpack.com/assets/brand/og-gdpr.png
+  - title: EU AI Act Art. 50 & Core Web Vitals Speed Fix Pack
+    url: https://eaafixpack.com/assets/brand/og-ai-speed.png
+install: |
+  ### Evaluate storefront scans or consent manifests
+
+  ```bash
+  # 1. Scan your storefront build or URL for consent and AI disclosure signals
+  npx --yes eaa-wcag-action@1.3.0 --url https://your-store.example --format json --fail-on none --out report.json
+
+  # 2. Enforce Consent Mode v2 & EU AI Act Art. 50 policy
+  conftest test report.json --policy policy.rego --namespace eaafixpack.consent
+  ```
+changes:
+  - kind: added
+    description: Initial OPA Rego v1 policy for Consent Mode v2 defaults, pre-consent tracking prevention, and EU AI Act Art. 50 disclosures.
