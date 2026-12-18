@@ -1,3 +1,4 @@
+// @ts-self-types="./report.d.ts"
 import { appendSuggestions } from './fixes.mjs';
 import { readFileSync } from 'node:fs';
 import { parseAttributes } from './html-parser.mjs';

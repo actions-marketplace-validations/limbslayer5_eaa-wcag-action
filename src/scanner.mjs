@@ -1,3 +1,4 @@
+// @ts-self-types="./scanner.d.ts"
 import { readFile, readdir, stat } from 'node:fs/promises';
 import { readPublicUrl } from './network.mjs';
 export { assertSafeUrl, isPrivateIp } from './network.mjs';
