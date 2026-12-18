@@ -1,7 +1,7 @@
 version: 1.3.0
 name: eaa-wcag-storefront-audit
 displayName: EAA WCAG 2.2 AA & Consent Mode v2 Audit
-createdAt: 2026-12-19T00:00:00Z
+createdAt: 2026-12-18T23:00:00Z
 description: Argo WorkflowTemplate running zero-dependency WCAG 2.2 AA, EU EAA, Consent Mode v2, and EU AI Act Art. 50 audits with SARIF/HTML reports.
 logoPath: logo.png
 license: MIT
