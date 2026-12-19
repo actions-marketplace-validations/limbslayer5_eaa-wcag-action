@@ -1,3 +1,4 @@
+// @ts-self-types="./rules.d.ts"
 import {
   extractHiddenRanges,
   extractStyleBlocks,

@@ -1,0 +1,53 @@
+apiVersion: argoproj.io/v1alpha1
+kind: WorkflowTemplate
+metadata:
+  name: eaa-wcag-storefront-audit
+  labels:
+    app.kubernetes.io/name: eaa-wcag-storefront-audit
+    app.kubernetes.io/part-of: eaafixpack
+  annotations:
+    workflows.argoproj.io/title: EAA WCAG 2.2 AA & Consent Mode v2 Audit
+    workflows.argoproj.io/description: >-
+      Runs zero-dependency eaa-wcag-action against a public storefront URL or sitemap
+      and exports SARIF 2.1.0, JSON, Markdown, or print-ready HTML reports.
+spec:
+  entrypoint: audit
+  arguments:
+    parameters:
+      - name: target-url
+        value: "https://example.com"
+      - name: format
+        value: "sarif"
+      - name: fail-on
+        value: "serious"
+      - name: white-label
+        value: "false"
+  templates:
+    - name: audit
+      inputs:
+        parameters:
+          - name: target-url
+          - name: format
+          - name: fail-on
+          - name: white-label
+      container:
+        image: node:22-alpine
+        command: [sh, -ceu]
+        args:
+          - |
+            EXTRA_ARGS=""
+            if [ "{{inputs.parameters.white-label}}" = "true" ]; then
+              EXTRA_ARGS="--white-label"
+            fi
+            npx --yes eaa-wcag-action@1.3.0 \
+              --url "{{inputs.parameters.target-url}}" \
+              --format "{{inputs.parameters.format}}" \
+              --fail-on "{{inputs.parameters.fail-on}}" \
+              --suggest-fixes \
+              --out /tmp/eaa-wcag-report \
+              $EXTRA_ARGS
+      outputs:
+        artifacts:
+          - name: eaa-wcag-report
+            path: /tmp/eaa-wcag-report
+            optional: true

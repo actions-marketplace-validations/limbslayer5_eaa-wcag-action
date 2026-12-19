@@ -1,0 +1,65 @@
+version: 1.3.0
+name: eaa-wcag-policy
+displayName: EAA & WCAG 2.2 AA Storefront Policy
+createdAt: 2026-12-18T23:00:00Z
+description: OPA Rego v1 policy to enforce European Accessibility Act (EAA), WCAG 2.2 AA, and EN 301 549 gates on CI storefront scans.
+logoPath: logo.png
+license: MIT
+homeURL: https://eaafixpack.com/
+appVersion: 1.3.0
+category: security
+keywords:
+  - wcag
+  - wcag-2-2
+  - eaa
+  - european-accessibility-act
+  - en-301-549
+  - accessibility
+  - a11y
+  - ecommerce
+  - shopify
+  - woocommerce
+  - opa
+  - conftest
+  - security
+  - compliance
+links:
+  - name: Free Instant Storefront Preview
+    url: https://eaafixpack.com/#instant
+  - name: Order 48h WCAG Fix Pack (EUR 290)
+    url: https://app.lava.top/products/a9f11b46-976e-4b81-9e6d-beeff7492faf?currency=EUR&language=en
+  - name: Agency White-Label Pack (EUR 590)
+    url: https://app.lava.top/products/3a2131be-9d62-4b68-8438-37de03adea63?currency=EUR&language=en
+  - name: EU/UK B2B Invoice (EasyStaff SEPA)
+    url: https://eaafixpack.com/#request
+  - name: Source & CLI (GitHub)
+    url: https://github.com/limbslayer5/eaa-wcag-action
+  - name: npm Package
+    url: https://www.npmjs.com/package/eaa-wcag-action
+maintainers:
+  - name: Alexey Pavlov
+    email: alexey@eaafixpack.com
+provider:
+  name: EAA Fix Pack
+screenshots:
+  - title: Storefront Code-Fix Pack — WCAG 2.2 AA & EN 301 549 Patches
+    url: https://eaafixpack.com/assets/brand/og-eaa.png
+install: |
+  ### Run with `eaa-wcag-action` + Conftest or OPA
+
+  1. Generate a JSON scan report from your storefront build or live URL:
+
+  ```bash
+  npx --yes eaa-wcag-action@1.3.0 --url https://your-store.example --format json --fail-on none --out eaa-report.json
+  ```
+
+  2. Evaluate the report with Conftest or OPA:
+
+  ```bash
+  conftest test eaa-report.json --policy policy.rego --namespace eaafixpack.wcag
+  # or with opa eval:
+  opa eval --format pretty --data policy.rego --input eaa-report.json "data.eaafixpack.wcag.deny"
+  ```
+changes:
+  - kind: added
+    description: Initial OPA Rego v1 policy for EAA / WCAG 2.2 AA / EN 301 549 CI gating on eaa-wcag-action JSON reports.

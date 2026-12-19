@@ -1,0 +1,8 @@
+.git
+.github
+artifacthub
+tests
+node_modules
+*.log
+*.sarif
+*.html

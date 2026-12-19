@@ -1,0 +1,57 @@
+version: 1.3.0
+name: eaa-wcag-storefront-audit
+displayName: EAA WCAG 2.2 AA & Consent Mode v2 Audit
+createdAt: 2026-12-18T23:00:00Z
+description: Argo WorkflowTemplate running zero-dependency WCAG 2.2 AA, EU EAA, Consent Mode v2, and EU AI Act Art. 50 audits with SARIF/HTML reports.
+logoPath: logo.png
+license: MIT
+homeURL: https://eaafixpack.com/
+appVersion: 1.3.0
+category: integration-delivery
+keywords:
+  - argo-workflows
+  - ci-cd
+  - wcag
+  - wcag-2-2
+  - eaa
+  - accessibility
+  - gdpr
+  - consent-mode-v2
+  - eu-ai-act
+  - sarif
+  - ecommerce
+  - integration-delivery
+links:
+  - name: Free Instant Storefront Preview
+    url: https://eaafixpack.com/#instant
+  - name: Order 48h WCAG Fix Pack (EUR 290)
+    url: https://app.lava.top/products/a9f11b46-976e-4b81-9e6d-beeff7492faf?currency=EUR&language=en
+  - name: Agency White-Label Pack (EUR 590)
+    url: https://app.lava.top/products/3a2131be-9d62-4b68-8438-37de03adea63?currency=EUR&language=en
+  - name: GDPR Consent Fix-Pack (EUR 490)
+    url: https://eaafixpack.com/gdpr/
+  - name: Source & CLI (GitHub)
+    url: https://github.com/limbslayer5/eaa-wcag-action
+maintainers:
+  - name: Alexey Pavlov
+    email: alexey@eaafixpack.com
+provider:
+  name: EAA Fix Pack
+screenshots:
+  - title: Storefront Code-Fix Pack — WCAG 2.2 AA & EN 301 549 Patches
+    url: https://eaafixpack.com/assets/brand/og-eaa.png
+  - title: Consent Fix-Pack — Google Consent Mode v2 Audit
+    url: https://eaafixpack.com/assets/brand/og-gdpr.png
+install: |
+  ### Apply the Argo WorkflowTemplate
+
+  ```bash
+  kubectl apply -f manifests.yaml
+  argo submit --from workflowtemplate/eaa-wcag-storefront-audit \
+    -p target-url=https://your-store.example \
+    -p format=sarif \
+    -p fail-on=serious
+  ```
+changes:
+  - kind: added
+    description: Initial Argo WorkflowTemplate for automated WCAG 2.2 AA, EU EAA, Consent Mode v2, and EU AI Act Art. 50 storefront auditing.
