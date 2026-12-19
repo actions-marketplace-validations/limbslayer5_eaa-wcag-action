@@ -4,7 +4,9 @@ Fast, zero-dependency WCAG 2.2 AA and European Accessibility Act (EAA) checker f
 
 Run it on static build output (`dist/`, `out/`, `.html` files) or live storefront URLs to catch common accessibility regressions before merge.
 
-> **Need findings fixed in production code within 48 hours?** [Order 48h WCAG 2.2 AA Fix Pack](https://eaafixpack.com/#pricing) — **€290 (~$315) Core Storefront Pack** or **€590 (~$640) Agency White-Label + CI Shield** (plus **€99/mo** Regression Monitor). Merge-ready `.patch` files for 5 core templates, **zero admin access**, **48h delivery SLA**, and a **100% retest refund guarantee**.
+> **Need findings fixed in production code within 48 hours?** [Order 48h WCAG 2.2 AA Fix Pack](https://eaafixpack.com/#pricing) — **€290 (~$315) Core Storefront Pack**, **White-Label €590 pack** (`Agency White-Label + CI Shield`), or **€1 500/mo retainer** for EU/UK digital agencies ([Agency Partner Page & Margin Calculator](https://eaafixpack.com/agency-whitelabel-eaa.html)). Every €290 Core audit gives **100% credit toward Fix Pack** upgrades (`€590` White-Label or `€1 500/mo` retainer within 14 days). Merge-ready `.patch` files for 5 core templates, **zero admin access**, **48h delivery SLA**, and a **100% retest refund guarantee**.
+
+> **Prefer a 1-click browser check?** Install our free [Storefront Accessibility & Consent Audit Chrome Extension](https://chromewebstore.google.com/detail/storefront-accessibility/cpdkojcafnmibliebhbfcjlcaolegonm) to scan live checkout pages and inline Google Consent Mode v2 signals locally with zero data sent.
 
 ## Why teams use it in CI
 
@@ -108,7 +110,7 @@ To get a PDF, open the HTML file, choose Print / Save as PDF and turn off browse
 
 By default up to 10 pages are scanned (maximum 100). At most 16 sitemaps are read, nested no deeper than three index levels. A local index may reference XML files inside its own directory or public HTTP(S) URLs. Every request goes through DNS and redirect checks, private addresses are blocked, and the default deadline is 15 seconds. Pages that fail to load get their own section in the report. Avoid URLs with sensitive query strings; printable and CI reports strip queries and fragments anyway. Keep `--allow-private` for trusted preview environments.
 
-`--suggest-fixes` adds a short two-line example for each supported rule in every output format. Check each example against your own markup, since your source files are never modified. If you would rather hand the work off, our [48-hour patch packs](https://eaafixpack.com/#pricing) (€290 / €590) come with a 100% retest guarantee.
+`--suggest-fixes` adds a short two-line example for each supported rule in every output format. Check each example against your own markup, since your source files are never modified. If your agency would rather hand off remediation under your own brand, compare the **White-Label €590 pack** and **€1 500/mo retainer** on the [EU/UK Agency White-Label Partner Page](https://eaafixpack.com/agency-whitelabel-eaa.html) — every €290 Core storefront audit applies as **100% credit toward Fix Pack** agency upgrades within 14 days, backed by a 100% retest refund guarantee.
 
 For GitHub Actions, set `suggest-fixes: 'true'` under `with`. `--fail-on` controls the exit status. A page fetch error returns 2 even with `--fail-on none`.
 
@@ -187,16 +189,22 @@ Inputs: `url`, `file`, `fail-on` (`serious`), `format` (`markdown` by default, a
 
 Outputs: `issues-count`, `critical-count`, `serious-count`, `passed`, `report-path`.
 
-## Limits of static HTML checks & 48h Remediation Fix Pack
+## Limits of static HTML checks & EU/UK Agency Remediation
 
 Static HTML analysis catches structural regressions fast in CI, but full WCAG 2.2 AA and EU EAA compliance also requires real browser rendering checks (computed color contrast, focus obscured by sticky headers, 24×24 px target size spacing, slide-out cart drawers, and checkout keyboard flows).
 
 Need merge-ready code patches without installing an overlay widget?
 
-- **Core Storefront Fix Pack — €290 (~$315):** real-browser WCAG 2.2 AA & EN 301 549 V4.1.1 audit + merge-ready `.patch` files for 5 templates + EAA Annex V statement template in **48 hours**.
-- **Agency White-Label + CI Shield — €590 (~$640):** unbranded Evidence Cards for client handover + patches + starter CI workflow.
-- **Regression Monitor — €99/mo (~$109/mo):** recurring checks against agreed public storefront URLs.
-- **Zero admin access · Zero PII · 100% retest refund guarantee** — pay by Visa / Mastercard / Apple Pay or EU/UK/US VAT-compliant SEPA/ACH B2B invoice at [https://eaafixpack.com/#pricing](https://eaafixpack.com/#pricing).
+| Option | Best for | What you receive | Fixed price |
+|---|---|---|---|
+| **Core Storefront Fix Pack** | Single e-commerce store | Real-browser WCAG 2.2 AA & EN 301 549 V4.1.1 audit + merge-ready `.patch` files for 5 core templates + EAA Annex V statement template in **48 hours** | **€290** (~$315) |
+| **[White-Label €590 pack](https://eaafixpack.com/agency-whitelabel-eaa.html)** | EU/UK digital agencies (1–2 stores/mo) | Unbranded HTML/PDF Evidence Cards under your agency name (zero vendor marks), merge-ready theme patches, keyboard retest checklist, and starter CI workflow | **€590** (~$640) |
+| **[€1 500/mo retainer](https://eaafixpack.com/agency-whitelabel-eaa.html)** | EU/UK agencies with recurring client releases | Flat monthly white-label remediation across agreed client storefronts (break-even starts at 3 storefronts/month vs €590 per store) | **€1 500/mo** |
+| **Regression Monitor** | Post-fix release hygiene | Scheduled checks against agreed public storefront URLs | **€99/mo** (~$109/mo) |
+
+- **100% credit toward Fix Pack upgrades:** start with a single **€290 Core Storefront Fix Pack** and apply **100% credit** toward the **White-Label €590 pack** or **€1 500/mo retainer** within 14 days — you only pay the difference.
+- **Agency Margin & White-Label Preview:** test your brand cover and calculate agency margin live at [https://eaafixpack.com/agency-whitelabel-eaa.html](https://eaafixpack.com/agency-whitelabel-eaa.html).
+- **Zero admin access · Zero PII · 100% retest refund guarantee · 100% async by email** (`alexey@eaafixpack.com`) — pay once by Visa / Mastercard / Apple Pay or request an EU/UK/US VAT-compliant SEPA/ACH B2B invoice at [https://eaafixpack.com/#pricing](https://eaafixpack.com/#pricing).
 
 ## License
 
