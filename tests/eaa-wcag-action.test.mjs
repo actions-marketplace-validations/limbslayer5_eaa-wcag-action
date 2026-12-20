@@ -127,9 +127,8 @@ test('scanUrl follows redirects and validates output formats (text, json, markdo
   assert.equal(res.httpStatus, 200);
 
   const text = formatReport([res], 'text');
-  assert.ok(text.includes(PRODUCT_URL));
-  assert.ok(text.includes('https://eaafixpack.com/?site=https%3A%2F%2Fshop.example%2Fhome#pricing'));
-  assert.match(text, /Order 48h WCAG 2\.2 AA Fix Pack \(€290 Core \/ €590 Agency White-Label\)/);
+  assert.ok(text.includes('EAA & WCAG 2.2 AA Check'));
+  assert.doesNotMatch(text, /eaafixpack\.com|Order 48h WCAG|€290|€590/i);
 
   const md = formatReport([res], 'markdown');
   assert.ok(md.includes('## EAA & WCAG 2.2 AA Check Summary'));
@@ -166,7 +165,8 @@ test('CLI and GitHub Action runner scan local files, write outputs, and return e
 
     const pBroken = spawnSync(process.execPath, [cli, '--file', brokenFile, '--fail-on', 'serious'], { encoding: 'utf8' });
     assert.equal(pBroken.status, 1);
-    assert.ok(pBroken.stdout.includes('https://eaafixpack.com/'));
+    assert.ok(pBroken.stdout.includes('EAA & WCAG 2.2 AA Check'));
+    assert.doesNotMatch(pBroken.stdout, /eaafixpack\.com|€290|€590/i);
 
     const actionRes = await runAction({
       INPUT_FILE: brokenFile,
