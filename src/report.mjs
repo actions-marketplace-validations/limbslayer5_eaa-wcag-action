@@ -89,11 +89,6 @@ export function formatText(results, { whiteLabel = false, suggestFixes = false }
     'Note: Static HTML checks catch structural issues quickly in CI. Full WCAG 2.2 AA & EU EAA readiness also requires headless browser color contrast, keyboard focus-obscured, and 24x24px target-size audits.',
   );
   if (suggestFixes) appendSuggestions(lines, results);
-  if (suggestFixes && !whiteLabel && s.total) lines.push('', 'The full 48-hour patch pack includes a 100% retest guarantee.');
-  if (!whiteLabel) {
-    const ctaUrl = buildFixPackUrl(results);
-    lines.push(`Order 48h WCAG 2.2 AA Fix Pack (${PLANS}) — merge-ready .patch files, zero admin access: ${ctaUrl}`);
-  }
   return lines.join('\n');
 }
 
