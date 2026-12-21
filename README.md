@@ -6,7 +6,9 @@ Run it on static build output (`dist/`, `out/`, `.html` files) or live storefron
 
 > **Need findings fixed in production code within 48 hours?** [Order 48h WCAG 2.2 AA Fix Pack](https://eaafixpack.com/#pricing) — **€290 (~$315) Core Storefront Pack**, **White-Label €590 pack** (`Agency White-Label + CI Shield`), or **€1 500/mo retainer** for EU/UK digital agencies ([Agency Partner Page & Margin Calculator](https://eaafixpack.com/agency-whitelabel-eaa.html)). Every €290 Core audit gives **100% credit toward Fix Pack** upgrades (`€590` White-Label or `€1 500/mo` retainer within 14 days). Merge-ready `.patch` files for 5 core templates, **zero admin access**, **48h delivery SLA**, and a **100% retest refund guarantee**.
 
-> **Prefer a 1-click browser check?** Install our free [Storefront Accessibility & Consent Audit Chrome Extension](https://chromewebstore.google.com/detail/storefront-accessibility/cpdkojcafnmibliebhbfcjlcaolegonm) to scan live checkout pages and inline Google Consent Mode v2 signals locally with zero data sent.
+> **Prefer a 1-click browser check?** Install our free [Chrome Extension](https://chromewebstore.google.com/detail/storefront-accessibility/cpdkojcafnmibliebhbfcjlcaolegonm) or [Firefox Add-on](https://addons.mozilla.org/en-US/firefox/addon/storefront-accessibility-audit/) to scan live checkout pages and inline Google Consent Mode v2 signals locally with zero data sent.
+
+> **Also available on:** [GitHub Marketplace](https://github.com/marketplace/actions/eaa-wcag-2-2-aa-check) · [JSR (`@eaafixpack/eaa-wcag-action`)](https://jsr.io/@eaafixpack/eaa-wcag-action) · [Docker Hub (`eaafixpack/eaa-wcag-action`)](https://hub.docker.com/r/eaafixpack/eaa-wcag-action) · [WooCommerce / WordPress Plugin (Packagist)](https://packagist.org/packages/eaafixpack/storefront-accessibility-consent-checker).
 
 ## Why teams use it in CI
 
@@ -209,3 +211,5 @@ Need merge-ready code patches without installing an overlay widget?
 ## License
 
 MIT (see [LICENSE](./LICENSE)).
+
+Listed on [Open Source Alternative](https://opensourcealternative.dev/).
