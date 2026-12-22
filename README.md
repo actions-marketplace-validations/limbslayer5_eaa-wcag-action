@@ -8,7 +8,17 @@ Run it on static build output (`dist/`, `out/`, `.html` files) or live storefron
 
 > **Prefer a 1-click browser check?** Install our free [Chrome Extension](https://chromewebstore.google.com/detail/storefront-accessibility/cpdkojcafnmibliebhbfcjlcaolegonm) or [Firefox Add-on](https://addons.mozilla.org/en-US/firefox/addon/storefront-accessibility-audit/) to scan live checkout pages and inline Google Consent Mode v2 signals locally with zero data sent.
 
-> **Also available on:** [GitHub Marketplace](https://github.com/marketplace/actions/eaa-wcag-2-2-aa-check) · [JSR (`@eaafixpack/eaa-wcag-action`)](https://jsr.io/@eaafixpack/eaa-wcag-action) · [Docker Hub (`eaafixpack/eaa-wcag-action`)](https://hub.docker.com/r/eaafixpack/eaa-wcag-action) · [WooCommerce / WordPress Plugin (Packagist)](https://packagist.org/packages/eaafixpack/storefront-accessibility-consent-checker).
+> **Also available on:** [GitHub Marketplace](https://github.com/marketplace/actions/eaa-wcag-2-2-aa-check) · [npm (`eaa-wcag-action`)](https://www.npmjs.com/package/eaa-wcag-action) · [JSR (`@eaafixpack/eaa-wcag-action`)](https://jsr.io/@eaafixpack/eaa-wcag-action) · [Docker Hub (`eaafixpack/eaa-wcag-action`)](https://hub.docker.com/r/eaafixpack/eaa-wcag-action) · [WooCommerce / WordPress Plugin (Packagist)](https://packagist.org/packages/eaafixpack/storefront-accessibility-consent-checker).
+
+## Browser Extensions (Firefox AMO + Chrome Web Store) & Agency White-Label Preview
+
+If you'd rather inspect a live checkout or cart drawer directly in your browser before wiring up CI, both extensions run 100% locally with zero data sent:
+
+- **Firefox Add-ons (AMO v1.0.0, LIVE):** [Storefront Accessibility & Consent Audit](https://addons.mozilla.org/en-US/firefox/addon/storefront-accessibility-audit/)
+- **Chrome Web Store (v1.0.0, LIVE):** [Storefront Accessibility & Consent Audit](https://chromewebstore.google.com/detail/storefront-accessibility/cpdkojcafnmibliebhbfcjlcaolegonm)
+- **GDPR & Consent Mode v2 Fix-Pack:** [eaafixpack.com/gdpr/](https://eaafixpack.com/gdpr/) for real-browser pre-consent tracker and cookie audits (`€490` per store or `€1,500/mo` agency retainer), plus the [GDPR Sample Evidence Card](https://eaafixpack.com/gdpr/sample-teaser.html) and [Unbranded GDPR Client Preview](https://eaafixpack.com/gdpr/agency-preview.html)
+- **Agency White-Label Preview (zero-price, safe to forward to clients):** [eaafixpack.com/agency-preview.html](https://eaafixpack.com/agency-preview.html), an unbranded client preview with no vendor logo or wholesale pricing, paired with the [Agency Partner Page & Margin Calculator](https://eaafixpack.com/agency-whitelabel-eaa.html)
+- **Public Sample Evidence Card:** [eaafixpack.com/sample-teaser.html](https://eaafixpack.com/sample-teaser.html) showing real WCAG 2.2 AA / EAA selectors alongside code-fix snippets and keyboard retest steps before you order
 
 ## Why teams use it in CI
 
@@ -204,9 +214,9 @@ Need merge-ready code patches without installing an overlay widget?
 | **[€1 500/mo retainer](https://eaafixpack.com/agency-whitelabel-eaa.html)** | EU/UK agencies with recurring client releases | Flat monthly white-label remediation across agreed client storefronts (break-even starts at 3 storefronts/month vs €590 per store) | **€1 500/mo** |
 | **Regression Monitor** | Post-fix release hygiene | Scheduled checks against agreed public storefront URLs | **€99/mo** (~$109/mo) |
 
-- **100% credit toward Fix Pack upgrades:** start with a single **€290 Core Storefront Fix Pack** and apply **100% credit** toward the **White-Label €590 pack** or **€1 500/mo retainer** within 14 days — you only pay the difference.
-- **Agency Margin & White-Label Preview:** test your brand cover and calculate agency margin live at [https://eaafixpack.com/agency-whitelabel-eaa.html](https://eaafixpack.com/agency-whitelabel-eaa.html).
-- **Zero admin access · Zero PII · 100% retest refund guarantee · 100% async by email** (`alexey@eaafixpack.com`) — pay once by Visa / Mastercard / Apple Pay or request an EU/UK/US VAT-compliant SEPA/ACH B2B invoice at [https://eaafixpack.com/#pricing](https://eaafixpack.com/#pricing).
+- **100% credit toward Fix Pack upgrades:** start with a single **€290 Core Storefront Fix Pack** and apply **100% credit** toward the **White-Label €590 pack** or **€1 500/mo retainer** within 14 days — you'll only pay the difference.
+- **Sample Output & Unbranded Client Preview:** inspect a public report at [eaafixpack.com/sample-teaser.html](https://eaafixpack.com/sample-teaser.html), forward the zero-price [Unbranded Agency Preview](https://eaafixpack.com/agency-preview.html) directly to your client, or test your agency cover and margin at [eaafixpack.com/agency-whitelabel-eaa.html](https://eaafixpack.com/agency-whitelabel-eaa.html). Need pre-consent tag and cookie fixes too? See [eaafixpack.com/gdpr/](https://eaafixpack.com/gdpr/).
+- **Zero admin access · Zero PII · 100% retest refund guarantee · Async by email** (`alexey@eaafixpack.com`) — pay once by Visa / Mastercard / Apple Pay or request an EU/UK/US VAT-compliant SEPA/ACH B2B invoice at [https://eaafixpack.com/#pricing](https://eaafixpack.com/#pricing).
 
 ## License
 
