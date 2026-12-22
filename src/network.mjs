@@ -124,7 +124,7 @@ export async function readPublicUrl(value, {
   });
   const timed = task => Promise.race([task, deadline]);
   const headers = {
-    'user-agent': 'eaa-wcag-action/1.3.0',
+    'user-agent': 'eaa-wcag-action/1.3.1',
     accept: sitemap ? 'application/xml,text/xml;q=0.9,*/*;q=0.1' : 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.1',
     'accept-encoding': 'identity',
   };
