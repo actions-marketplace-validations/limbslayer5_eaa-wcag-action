@@ -1,10 +1,23 @@
 import { open, realpath, stat } from 'node:fs/promises';
 import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { publicUrl, readPublicUrl } from './network.mjs';
+import { AGENCY_PORTAL_URL, FREE_MAX_PAGES, LICENSED_MAX_PAGES } from './license.mjs';
 
-export function pageLimit(value = 10) {
-  if (!/^(?:[1-9]\d?|100)$/.test(String(value))) throw new Error('--max-pages must be an integer from 1 to 100');
-  return Number(value);
+export function pageLimit(value, { licensed = false } = {}) {
+  const cap = licensed ? LICENSED_MAX_PAGES : FREE_MAX_PAGES;
+  const effective = value === undefined ? cap : value;
+  if (!/^(?:[1-9]\d?|100)$/.test(String(effective))) {
+    throw new Error(`--max-pages must be an integer from 1 to ${cap}`);
+  }
+  const num = Number(effective);
+  if (num > cap) {
+    throw new Error(
+      `Free community CLI is capped at ${FREE_MAX_PAGES} pages per scan (requested ${num}). `
+      + `Pass a signed --license-key (EFP1.*) for up to ${LICENSED_MAX_PAGES}-page agency crawls, `
+      + `or order a 48h Fix Pack / White-Label VPAT deliverable (€29 Starter / €290 Core / €590 White-Label): ${AGENCY_PORTAL_URL}`
+    );
+  }
+  return num;
 }
 
 export async function readLocal(file, limit = 2 * 1024 * 1024) {
@@ -123,9 +136,9 @@ export async function readLogo(file) {
 }
 
 export async function collectUrls({
-  urls = [], urlsFile, sitemap, maxPages, allowPrivate = false, timeoutMs,
+  urls = [], urlsFile, sitemap, maxPages, allowPrivate = false, timeoutMs, licensed = false,
 }, read = readPublicUrl) {
-  const limit = pageLimit(maxPages);
+  const limit = pageLimit(maxPages, { licensed });
   const pages = new Set();
   const maps = new Set();
   const inputs = [];

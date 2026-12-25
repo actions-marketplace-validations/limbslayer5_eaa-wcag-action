@@ -110,23 +110,28 @@ The file stays on the runner for subsequent steps. The GitHub Job Summary uses M
 - `1`: findings detected at or above `--fail-on` (values: `critical` / `serious` / `moderate` / `minor` / `none`).
 - `2`: invalid CLI flags or runtime fetch failure.
 
-## Agency audits
+## Agency audits & Free CI Boundary
 
-Point the scanner at a sitemap (local file or HTTPS index) or at a text file with one public URL per line. Blank lines and lines starting with `#` are skipped, and duplicates or `#fragment` variants of one page count once toward the limit.
+In the free MIT community tier, `--sitemap` and `--urls` scan up to **5 pages** per run (ideal for CI smoke checks on Home, Category, Product, Cart, and Checkout), `--suggest-fixes` displays **up to 2 illustrative rule previews** (never full theme patches), and `--white-label` strips vendor links from CI logs/SARIF/HTML.
+
+Custom agency client branding (`--brand-name`, `--brand-logo`, `--client-name`), expanded 100-page sitemap crawls (`--max-pages 100`), full rule remediation previews, and legal EAA Annex V / VPAT deliverables require a signed `EFP1` license key (`--license-key` or `EAA_LICENSE_KEY`) or a 48h Done-For-You Fix Pack (**€29 Starter / €290 Core / €590 Agency White-Label**).
 
 ```sh
-npx --yes github:limbslayer5/eaa-wcag-action --sitemap https://example.org/sitemap.xml --max-pages 10 --suggest-fixes --format html --out audit.html
+# Free community CI smoke check (up to 5 pages, 2-rule preview)
+npx --yes github:limbslayer5/eaa-wcag-action --sitemap https://example.org/sitemap.xml --max-pages 5 --suggest-fixes --format html --out audit.html
 npx --yes github:limbslayer5/eaa-wcag-action --sitemap sitemap.xml --format html --out review.html
-npx --yes github:limbslayer5/eaa-wcag-action --urls urls.txt --brand-name "North Studio" --brand-logo studio.png --client-name "River Books" --suggest-fixes --format html --out client.html
+
+# Licensed agency client report (requires signed EFP1 key via --license-key or EAA_LICENSE_KEY)
+npx --yes github:limbslayer5/eaa-wcag-action --urls urls.txt --max-pages 50 --license-key "$EAA_LICENSE_KEY" --brand-name "North Studio" --brand-logo studio.png --client-name "River Books" --suggest-fixes --format html --out client.html
 ```
 
-To get a PDF, open the HTML file, choose Print / Save as PDF and turn off browser headers and footers so local paths stay out of the file. With `--brand-name` the report shows your agency instead of our offer. You can add a local PNG or JPEG logo up to 512 KiB; it is embedded in the report.
+To get a PDF, open the HTML file, choose Print / Save as PDF and turn off browser headers and footers so local paths stay out of the file. With a signed `--license-key` and `--brand-name`, the report shows your agency instead of our offer and embeds a local PNG or JPEG logo up to 512 KiB.
 
-By default up to 10 pages are scanned (maximum 100). At most 16 sitemaps are read, nested no deeper than three index levels. A local index may reference XML files inside its own directory or public HTTP(S) URLs. Every request goes through DNS and redirect checks, private addresses are blocked, and the default deadline is 15 seconds. Pages that fail to load get their own section in the report. Avoid URLs with sensitive query strings; printable and CI reports strip queries and fragments anyway. Keep `--allow-private` for trusted preview environments.
+By default up to **5 pages** are scanned in community mode (up to **100 pages** with a signed `--license-key`). At most 16 sitemaps are read, nested no deeper than three index levels. A local index may reference XML files inside its own directory or public HTTP(S) URLs. Every request goes through DNS and redirect checks, private addresses are blocked, and the default deadline is 15 seconds. Pages that fail to load get their own section in the report. Avoid URLs with sensitive query strings; printable and CI reports strip queries and fragments anyway. Keep `--allow-private` for trusted preview environments.
 
-`--suggest-fixes` adds a short two-line example for each supported rule in every output format. Check each example against your own markup, since your source files are never modified. If your agency would rather hand off remediation under your own brand, compare the **White-Label €590 pack** and **€1 500/mo retainer** on the [EU/UK Agency White-Label Partner Page](https://eaafixpack.com/agency-whitelabel-eaa.html) — every €290 Core storefront audit applies as **100% credit toward Fix Pack** agency upgrades within 14 days, backed by a 100% retest refund guarantee.
+`--suggest-fixes` adds up to 2 illustrative before/after examples in community mode (full matched rule set with a signed `--license-key`). Static HTML checks are **not** a legal VPAT 2.5 / EAA Annex V compliance package or production theme patch. If your agency wants verified production remediation and legal client deliverables under your own brand, start with a **[€29 1-Page Starter Quick Fix](https://app.lava.top/products/91680051-ff8e-4fc9-80cd-661042fdad23?currency=EUR&language=en)** or compare the **€290 Core**, **White-Label €590 pack**, and **€1 500/mo retainer** on the [EU/UK Agency White-Label Partner Page](https://eaafixpack.com/agency-whitelabel-eaa.html) — every €29 or €290 audit applies as **100% credit toward Fix Pack** agency upgrades within 14 days, backed by a 100% retest refund guarantee.
 
-For GitHub Actions, set `suggest-fixes: 'true'` under `with`. `--fail-on` controls the exit status. A page fetch error returns 2 even with `--fail-on none`.
+For GitHub Actions, set `suggest-fixes: 'true'` (and optional `license-key: ${{ secrets.EAA_LICENSE_KEY }}`) under `with`. `--fail-on` controls the exit status. A page fetch error returns 2 even with `--fail-on none`.
 
 ## GitLab CI and Bitbucket Pipelines
 
@@ -188,7 +193,7 @@ In JUnit, findings appear as failures and pages that could not be scanned appear
 | `heading-order` | moderate | WCAG 1.3.1 / 2.4.6 AA | Missing `<h1>`, duplicate `<h1>`, or skipped heading levels |
 | `eaa-accessibility-statement` | minor | EAA Annex V | Missing footer link to an accessibility statement |
 | `ai-chatbot-disclosure` | moderate | EU AI Act Art. 50 | Chatbot markup without a clear AI notice |
-| `ai-generated-content-disclosure` | moderate | EU AI Act Art. 50 | Explicit synthetic content markers without a disclosure |
+| `ai-generated-content-disclosure` | moderate | EU AI Act Art. 50(4) | Explicit synthetic content markers without a deployer disclosure (Art. 50(2) applies to AI providers) |
 | `consent-default-denied` | moderate | Consent Mode v2 | No complete inline denied default before Google measurement or GTM |
 | `tracking-before-consent` | serious | Tracking order | Google, Meta or TikTok code may run before a recognizable control |
 
@@ -199,7 +204,7 @@ In JUnit, findings appear as failures and pages that could not be scanned appear
 
 ## Action inputs and outputs
 
-Inputs: `url`, `file`, `fail-on` (`serious`), `format` (`markdown` by default, also `md`, `summary`, `html`, `json`, `text`, `pr-comment` or `sarif`), `report-file`, `timeout-ms` (`15000`), `allow-private` (`false`), `white-label` (`false`), `suggest-fixes` (`false`).
+Inputs: `url`, `file`, `fail-on` (`serious`), `format` (`markdown` by default, also `md`, `summary`, `html`, `json`, `text`, `pr-comment` or `sarif`), `report-file`, `timeout-ms` (`15000`), `allow-private` (`false`), `white-label` (`false`), `suggest-fixes` (`false`), `license-key` (`''`).
 
 Outputs: `issues-count`, `critical-count`, `serious-count`, `passed`, `report-path`.
 

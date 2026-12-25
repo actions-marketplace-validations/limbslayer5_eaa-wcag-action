@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { scanPath, scanUrl } from '../src/scanner.mjs';
 import { shouldFail } from '../src/rules.mjs';
 import { formatReport, redactPublisher, PKG_VERSION as TOOL_VERSION } from '../src/report.mjs';
+import { AGENCY_PORTAL_URL, FREE_MAX_PAGES, LAVA_AGENCY_590_URL, LICENSED_MAX_PAGES, verifyLicenseKey } from '../src/license.mjs';
 
 const HELP = `eaa-wcag-check — fast WCAG 2.2 AA & EU EAA HTML accessibility check
 
@@ -21,13 +22,14 @@ Options:
   --file <path>         Scan a local HTML file or directory (repeatable)
   --sitemap <url|file>  Read an XML sitemap or sitemap index
   --urls <file>         Read one public URL per line
-  --max-pages <n>       Batch page limit (1–100, default 10)
-  --brand-name <name>   Use the agency name and remove vendor promotion
-  --brand-logo <file>   Embed a local PNG or JPEG in HTML (up to 512 KiB)
-  --client-name <name>  Show the client name in HTML
+  --max-pages <n>       Batch page limit (1–${FREE_MAX_PAGES} free; up to ${LICENSED_MAX_PAGES} with --license-key)
+  --license-key <key>   Signed EFP1 Pro/Agency license key (or env EAA_LICENSE_KEY)
+  --brand-name <name>   Agency name on HTML report (requires --license-key)
+  --brand-logo <file>   Embed a local PNG or JPEG in HTML up to 512 KiB (requires --license-key)
+  --client-name <name>  Show client name in HTML report (requires --license-key)
   --junit <file>        Write a JUnit test report
   --badge-json <file>   Write a Shields endpoint document
-  --suggest-fixes       Show two-line before and after examples
+  --suggest-fixes       Show before/after pattern preview (2 rules free; full set with --license-key)
   -v, --version         Print the version
   --format <fmt>        text | json | markdown | sarif | pr-comment | html (default: text)
                         Markdown aliases: md, summary
@@ -35,14 +37,15 @@ Options:
   --out <path>          Write report to a file in addition to stdout
   --timeout-ms <ms>     HTTP fetch timeout in ms (default: 15000)
   --allow-private       Allow scanning localhost / private network hosts
-  --white-label         Strip vendor URLs/promo copy and preserve reference links in SARIF
+  --white-label         Strip vendor URLs/promo copy for unbranded CI logs/SARIF
   -h, --help            Show this help
 
-Full browser WCAG 2.2 AA audit + copy-paste Code-Fix Pack: https://eaafixpack.com/`;
+48h Production Fix Packs & White-Label VPAT (€29 Starter / €290 Core / €590 Agency): https://eaafixpack.com/#pricing`;
 
 const values = {
   '--urls': 'urlsFile', '--sitemap': 'sitemap', '--brand-name': 'brandName', '--brand-logo': 'brandLogo',
   '--client-name': 'clientName', '--junit': 'junit', '--badge-json': 'badgeJson', '--max-pages': 'maxPages',
+  '--license-key': 'licenseKey',
 };
 
 export function parseCliArgs(argv) {
@@ -55,8 +58,10 @@ export function parseCliArgs(argv) {
     timeoutMs: 15000,
     allowPrivate: false,
     whiteLabel: false,
+    licenseKey: process.env.EAA_LICENSE_KEY || '',
     help: false,
   };
+  let rawMaxPages;
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const takeValue = () => {
@@ -72,7 +77,8 @@ export function parseCliArgs(argv) {
     else if (Object.hasOwn(values, a)) {
       const value = takeValue().trim();
       if (!value) throw new Error('Empty value for ' + a);
-      opts[values[a]] = a === '--max-pages' ? pageLimit(value) : value;
+      if (a === '--max-pages') rawMaxPages = value;
+      else opts[values[a]] = value;
       if (a === '--brand-name') opts.whiteLabel = true;
     } else if (a === '--url') opts.urls.push(takeValue());
     else if (a === '--file') opts.files.push(takeValue());
@@ -88,6 +94,17 @@ export function parseCliArgs(argv) {
     } else {
       throw new Error(`Unknown option: ${a}`);
     }
+  }
+  const lic = verifyLicenseKey(opts.licenseKey);
+  opts.licensed = lic.valid;
+  if (rawMaxPages !== undefined) {
+    opts.maxPages = pageLimit(rawMaxPages, { licensed: opts.licensed });
+  }
+  if ((opts.brandName || opts.brandLogo || opts.clientName) && !opts.licensed) {
+    throw new Error(
+      'Custom agency-branded client reports (--brand-name, --brand-logo, --client-name) require a signed EFP1 Pro/Agency license key (--license-key or EAA_LICENSE_KEY). '
+      + `Use --white-label for unbranded CI logs/SARIF, or unlock White-Label Agency Packs (€29 Starter / €290 Core / €590 White-Label): ${AGENCY_PORTAL_URL} (${LAVA_AGENCY_590_URL}).`
+    );
   }
   return opts;
 }

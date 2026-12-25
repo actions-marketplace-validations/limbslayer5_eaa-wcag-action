@@ -28,6 +28,7 @@ export async function runAction(env = process.env, deps = {}) {
     throw new Error('The "white-label" input must be "true" or "false".');
   }
   const whiteLabel = whiteLabelInput === 'true';
+  const licenseKey = getActionInput('license-key', env) || String(env.EAA_LICENSE_KEY || '').trim();
 
   if (/[\r\n]/.test(reportFile)) {
     throw new Error('The "report-file" input must be a single path on one line.');
@@ -58,13 +59,13 @@ export async function runAction(env = process.env, deps = {}) {
   const summary = summarizeResults(results);
   const failed = shouldFail(results, failOn);
   const output = formatReport(results, format, {
-    whiteLabel, suggestFixes, failOn, baseDir: env.GITHUB_WORKSPACE || process.cwd(),
+    whiteLabel, suggestFixes, licenseKey, failOn, baseDir: env.GITHUB_WORKSPACE || process.cwd(),
   });
 
   if (reportFile) await writeReport(reportFile, output, format, results);
 
   if (env.GITHUB_STEP_SUMMARY) {
-    const markdown = format === 'pr-comment' ? output : formatMarkdown(results, { whiteLabel, suggestFixes });
+    const markdown = format === 'pr-comment' ? output : formatMarkdown(results, { whiteLabel, suggestFixes, licenseKey });
     await appendFile(env.GITHUB_STEP_SUMMARY, markdown + '\n', 'utf8');
   }
 

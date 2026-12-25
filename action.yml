@@ -37,9 +37,13 @@ inputs:
     required: false
     default: 'false'
   suggest-fixes:
-    description: 'Include before and after examples in text, Markdown, PR comments and HTML.'
+    description: 'Include before/after pattern preview (2 rules free; full set with license-key).'
     required: false
     default: 'false'
+  license-key:
+    description: 'Optional signed EFP1 Pro/Agency license key for expanded remediation previews.'
+    required: false
+    default: ''
 outputs:
   issues-count:
     description: 'Total number of accessibility, AI disclosure and consent findings.'

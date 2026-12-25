@@ -141,10 +141,10 @@ export const RULE_CATALOG = {
   'ai-generated-content-disclosure': {
     id: 'ai-generated-content-disclosure',
     severity: 'moderate',
-    wcag: 'EU AI Act Article 50(2), (4), (5)',
+    wcag: 'EU AI Act Article 50(4) (deployer disclosure; Art. 50(2) applies to AI providers)',
     eaa: 'Regulation (EU) 2024/1689 — Synthetic content',
     title: 'Possible synthetic content without an AI label',
-    fix: 'Check the applicable role and exceptions. Review machine-readable marking for providers and accessible disclosure for covered deepfakes or public-interest text.',
+    fix: 'Check the applicable deployer role and exceptions under Art. 50(4). Add accessible disclosure for covered deepfakes or public-interest AI text (Art. 50(2) machine-readable marking applies to AI providers).',
   },
   'consent-default-denied': {
     id: 'consent-default-denied',

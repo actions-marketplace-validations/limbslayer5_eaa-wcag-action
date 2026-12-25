@@ -7,13 +7,21 @@ import {
   htmlText, markdownText, normalizeArtifactUri, reportDocument, tableCell, targetLabel, topFindings, validateResult,
 } from './print.mjs';
 
-export { normalizeArtifactUri };
+import {
+  AGENCY_PORTAL_URL,
+  LAVA_AGENCY_590_URL,
+  LAVA_CORE_290_URL,
+  LAVA_STARTER_29_URL,
+  isLicensedOptions,
+} from './license.mjs';
+
+export { normalizeArtifactUri, LAVA_STARTER_29_URL, LAVA_CORE_290_URL, LAVA_AGENCY_590_URL };
 
 export const PRODUCT_URL = 'https://eaafixpack.com/';
 export const W3C_WCAG_URL = 'https://www.w3.org/TR/WCAG22/';
 const PRICING = `${PRODUCT_URL}#pricing`;
-const OFFER = 'Need merge-ready patches in 48h?';
-const PLANS = '€290 Core / €590 Agency White-Label';
+const OFFER = 'Need merge-ready patches or legal White-Label VPAT/Annex V in 48h?';
+const PLANS = '€29 Starter 1-Page (100% credit) / €290 Core / €590 Agency White-Label';
 
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 // Derive the publisher from package metadata, including in downstream forks.
@@ -66,7 +74,8 @@ export function buildFixPackUrl(results) {
   return PRICING;
 }
 
-export function formatText(results, { whiteLabel = false, suggestFixes = false } = {}) {
+export function formatText(results, { whiteLabel = false, suggestFixes = false, licensed = false, licenseKey = '' } = {}) {
+  const isLicensed = isLicensedOptions({ licensed, licenseKey });
   const s = summarizeResults(results);
   const lines = [
     `EAA & WCAG 2.2 AA Check — ${s.targets} target(s), ${s.total} issue(s) (critical: ${s.critical}, serious: ${s.serious}, moderate: ${s.moderate}, minor: ${s.minor})`,
@@ -86,9 +95,9 @@ export function formatText(results, { whiteLabel = false, suggestFixes = false }
   }
   lines.push(
     '',
-    'Note: Static HTML checks catch structural issues quickly in CI. Full WCAG 2.2 AA & EU EAA readiness also requires headless browser color contrast, keyboard focus-obscured, and 24x24px target-size audits.',
+    'Note: Static HTML checks catch structural issues quickly in CI. This is NOT a legal VPAT 2.5 / EAA Annex V compliance package. Full WCAG 2.2 AA & EU EAA readiness also requires headless browser color contrast, keyboard focus-obscured, and 24x24px target-size audits.',
   );
-  if (suggestFixes) appendSuggestions(lines, results);
+  if (suggestFixes) appendSuggestions(lines, results, false, { licensed: isLicensed, whiteLabel });
   return lines.join('\n');
 }
 
@@ -99,7 +108,8 @@ function displayDetails(finding) {
     : finding.details;
 }
 
-export function formatMarkdown(results, { whiteLabel = false, suggestFixes = false } = {}) {
+export function formatMarkdown(results, { whiteLabel = false, suggestFixes = false, licensed = false, licenseKey = '' } = {}) {
+  const isLicensed = isLicensedOptions({ licensed, licenseKey });
   const s = summarizeResults(results);
   const lines = [
     '## EAA & WCAG 2.2 AA Check Summary',
@@ -121,10 +131,10 @@ export function formatMarkdown(results, { whiteLabel = false, suggestFixes = fal
     }
     lines.push('');
   }
-  if (suggestFixes) appendSuggestions(lines, results, true);
+  if (suggestFixes) appendSuggestions(lines, results, true, { licensed: isLicensed, whiteLabel });
   if (!whiteLabel && s.total > 0) {
     const ctaUrl = buildFixPackUrl(results);
-    lines.push(`> **${OFFER}** [${PLANS}](${ctaUrl}). 100% retest guarantee. All communication by email.`);
+    lines.push(`> **${OFFER}** [${PLANS}](${ctaUrl}) · [Direct Lava.top €29 Starter](${LAVA_STARTER_29_URL}) · [€590 Agency White-Label](${LAVA_AGENCY_590_URL}). 100% retest guarantee. All communication by email.`);
   }
   return lines.join('\n');
 }
@@ -158,7 +168,15 @@ function findingCard(f) {
 }
 
 export function formatHtml(results, options = {}) {
-  const whiteLabel = options.whiteLabel || options.brandName;
+  const isLicensed = isLicensedOptions(options);
+  const requestsAgencyBranding = Boolean(options.brandName || options.logo || options.brandLogo || options.clientName);
+  if (requestsAgencyBranding && !isLicensed) {
+    throw new Error(
+      'Custom agency-branded client HTML/PDF reports (--brand-name, --brand-logo, --client-name) require a signed EFP1 Pro/Agency license key. '
+      + `Order €29 Starter / €290 Core / €590 Agency White-Label at ${AGENCY_PORTAL_URL} (Lava.top: ${LAVA_AGENCY_590_URL}).`
+    );
+  }
+  const whiteLabel = Boolean(options.whiteLabel || (isLicensed && options.brandName));
   const summary = summarizeResults(results);
   const ctaUrl = PRICING;
   const document = reportDocument(results, summary, LEVELS, findingCard, {
@@ -168,17 +186,17 @@ export function formatHtml(results, options = {}) {
     truncated: 'The page limit was reached. Only the selected pages appear below.',
     patterns: 'Severity by page template', path: 'Path pattern', pages: 'Pages', total: 'Total',
     grouping: 'Templates are inferred from URL paths. Numeric IDs and UUIDs are grouped together.',
-    targets: 'Pages and files', page: 'Target', copy: 'Copy corrected example', copied: 'Copied',
+    targets: 'Pages and files', page: 'Target', copy: 'Copy preview example', copied: 'Copied',
     manual: 'Text selected. Press Ctrl+C or ⌘C.',
-    lang: 'en', title: 'WCAG 2.2 AA / EAA', subtitle: 'Accessibility review · Static HTML',
+    lang: 'en', title: 'WCAG 2.2 AA / EAA', subtitle: 'CI Static Diagnostic · Not a Legal VPAT / Annex V Pack',
     totals: `Targets checked: ${summary.targets} · Findings: ${summary.total}`,
     empty: 'No targets were scanned.',
     clean: 'No issues detected by the static checks.',
-    scope: 'Check keyboard navigation, visible focus and colour contrast in a browser before signing off. This report covers static HTML only.',
+    scope: 'Static CI diagnostic only — NOT a legal VPAT 2.5 / EAA Annex V compliance package or production theme patch. Verify keyboard navigation, visible focus, and computed colour contrast in a real browser before signing off.',
     offer: !whiteLabel && summary.total > 0
-      ? `<aside><h2>${OFFER}</h2><p><a href="${htmlText(ctaUrl)}">${PLANS}</a> · 100% retest guarantee. All communication by email.</p></aside>`
+      ? `<aside><h2>${OFFER}</h2><p><a href="${htmlText(ctaUrl)}">${PLANS}</a> · <a href="${htmlText(LAVA_STARTER_29_URL)}">Direct Lava.top €29 Starter</a> · <a href="${htmlText(LAVA_CORE_290_URL)}">€290 Core</a> · <a href="${htmlText(LAVA_AGENCY_590_URL)}">€590 White-Label</a> · 100% retest guarantee. All communication by email.</p></aside>`
       : '',
-  }, options);
+  }, { ...options, licensed: isLicensed, whiteLabel });
   return whiteLabel ? redactPublisher(document) : document;
 }
 
@@ -228,7 +246,8 @@ function fixExample(f) {
   return label + '\n' + field;
 }
 
-export function formatPrComment(results, { whiteLabel = false, failOn, baseDir, suggestFixes = false, errors = [] } = {}) {
+export function formatPrComment(results, { whiteLabel = false, failOn, baseDir, suggestFixes = false, licensed = false, licenseKey = '', errors = [] } = {}) {
+  const isLicensed = isLicensedOptions({ licensed, licenseKey });
   const top = topFindings(results, Object.keys(LEVELS), baseDir);
   const summary = summarizeResults(results);
   if (!summary.targets && errors.length) return '## Scan incomplete';
@@ -246,15 +265,15 @@ export function formatPrComment(results, { whiteLabel = false, failOn, baseDir, 
   const first = top[0].finding;
   lines.push('', `**${tableCell(first.title)}**`, '', markdownText(first.fix));
   if (suggestFixes) {
-    appendSuggestions(lines, results, true);
+    appendSuggestions(lines, results, true, { licensed: isLicensed, whiteLabel });
   } else {
     const example = fixExample(first);
     if (example) {
       lines.push('', 'Example for the first row. Adapt the content to the page.', '```html', example, '```');
     }
   }
-  if (suggestFixes && !whiteLabel) lines.push('', 'The full 48-hour patch pack includes a retest.');
-  if (!whiteLabel) lines.push('', `[Get the full accessibility Fix Pack with ready-to-apply patches](${PRICING})`);
+  if (suggestFixes && !whiteLabel) lines.push('', 'Static CI preview only — full 48-hour merge-ready patch packs & legal VPAT/Annex V include a retest.');
+  if (!whiteLabel) lines.push('', `[Get the 48h Fix Pack (€29 Starter / €290 Core / €590 Agency White-Label)](${PRICING}) · [Direct Lava.top €29 Starter](${LAVA_STARTER_29_URL})`);
   return lines.join('\n');
 }
 
@@ -329,9 +348,10 @@ export function formatSarif(results, { whiteLabel = false, baseDir } = {}) {
 
 export function formatReport(results, format = 'text', options = {}) {
   const fmt = String(format || 'text').toLowerCase();
-  const whiteLabel = Boolean(options.whiteLabel || options.brandName);
+  const licensed = isLicensedOptions(options);
+  const whiteLabel = Boolean(options.whiteLabel || (licensed && options.brandName));
   const errors = options.errors ?? [];
-  const settings = { ...options, whiteLabel };
+  const settings = { ...options, licensed, whiteLabel };
   let output = render(results, fmt, settings);
   if (fmt === 'json' && (errors.length || options.truncated)) {
     const failures = errors.map(e => ({ target: targetLabel(e.target), message: e.message }));
