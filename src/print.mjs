@@ -1,4 +1,5 @@
 import { after, before, intro, suggestions } from './fixes.mjs';
+import { FREE_FIX_PREVIEW_LIMIT } from './license.mjs';
 import { createHash, randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { mkdir, open, rename, rm } from 'node:fs/promises';
@@ -180,16 +181,21 @@ function overview(results, errors, levels, copy) {
 ${errors.map(e => `<p class="warning">${htmlText(targetLabel(e.target))} · ${htmlText(e.message)}</p>`).join('')}</section>`;
 }
 
-function fixesHtml(results, copy) {
-  const examples = suggestions(results);
-  if (!examples.size) return '';
+function fixesHtml(results, copy, { licensed = false, whiteLabel = false } = {}) {
+  const allExamples = suggestions(results);
+  if (!allExamples.size) return '';
+  const examples = licensed ? allExamples : suggestions(results, { maxExamples: FREE_FIX_PREVIEW_LIMIT });
   const rows = [...examples].map(([id, [oldCode, newCode]]) => `<article>
 <h3>${htmlText(id)}</h3>
 <pre>${before}: ${htmlText(oldCode)}
 ${after}: <code>${htmlText(newCode)}</code></pre>
 <button type="button" data-copy data-copied="${copy.copied}" data-manual="${copy.manual}">${copy.copy}</button>
 </article>`);
-  return `<section><h2>${before} → ${after}</h2><p>${htmlText(intro)}</p>${rows.join('\n')}</section>`;
+  const hidden = allExamples.size - examples.size;
+  const previewNote = hidden > 0 && !whiteLabel
+    ? `<p class="warning">Showing ${examples.size} of ${allExamples.size} rule previews in community mode. Full merge-ready patches &amp; legal EAA Annex V / VPAT packs are included in paid Fix Packs below.</p>`
+    : '';
+  return `<section><h2>${before} → ${after}</h2><p>${htmlText(intro)}</p>${previewNote}${rows.join('\n')}</section>`;
 }
 
 export function reportDocument(results, summary, levels, findingCard, copy, options = {}) {
@@ -233,7 +239,7 @@ ${results.length ? `<p>${summary.total ? copy.triage : copy.scope}</p>` : ''}</s
 <dl>${stats}</dl>
 ${start}
 ${interactive || results.length > 1 || errors.length ? overview(results, errors, levels, copy) : ''}
-${suggestFixes ? fixesHtml(results, copy) : ''}
+${suggestFixes ? fixesHtml(results, copy, { licensed: Boolean(options.licensed), whiteLabel: Boolean(options.whiteLabel || options.brandName) }) : ''}
 ${sections || (errors.length ? '' : `<p>${htmlText(copy.empty)}</p>`)}
 <footer>${htmlText(copy.scope)}</footer>
 ${copy.offer}

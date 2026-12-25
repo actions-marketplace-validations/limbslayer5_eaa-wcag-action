@@ -74,28 +74,44 @@ const examples = {
   ],
 };
 
-export const intro = 'Before → After. One example per rule. Replace sample URLs, text and identifiers with your own, then retest. No files were modified.';
+import { FREE_FIX_PREVIEW_LIMIT, LAVA_STARTER_29_URL } from './license.mjs';
+
+export const intro = 'Before → After. Illustrative pattern examples only (not production theme patches). Replace sample URLs, text and identifiers with your own, then retest. No files were modified.';
 export const before = 'Before';
 export const after = 'After';
 
-export function suggestions(results) {
+export function suggestions(results, { maxExamples = Infinity } = {}) {
   const matched = new Map();
   for (const { findings } of results) {
     for (const { ruleId } of findings) {
-      if (Object.hasOwn(examples, ruleId)) matched.set(ruleId, examples[ruleId]);
+      if (Object.hasOwn(examples, ruleId) && !matched.has(ruleId)) {
+        if (matched.size >= maxExamples) break;
+        matched.set(ruleId, examples[ruleId]);
+      }
     }
+    if (matched.size >= maxExamples) break;
   }
   return matched;
 }
 
-export function appendSuggestions(lines, results, markdown = false) {
-  const items = suggestions(results);
-  if (!items.size) return;
+export function appendSuggestions(lines, results, markdown = false, { licensed = false, whiteLabel = false } = {}) {
+  const allMatched = suggestions(results);
+  if (!allMatched.size) return;
+  const shown = licensed ? allMatched : suggestions(results, { maxExamples: FREE_FIX_PREVIEW_LIMIT });
   lines.push('', intro);
-  for (const [id, [oldCode, newCode]] of items) {
+  for (const [id, [oldCode, newCode]] of shown) {
     lines.push('', markdown ? '**' + id + '**' : id);
     if (markdown) lines.push('```text');
     lines.push(before + ': ' + oldCode, after + ': ' + newCode);
     if (markdown) lines.push('```');
+  }
+  const hidden = allMatched.size - shown.size;
+  if (hidden > 0 && !whiteLabel) {
+    lines.push(
+      '',
+      markdown
+        ? `> Showing ${shown.size} of ${allMatched.size} matched rule previews (community CLI). Need merge-ready theme \`.patch\` files and legal EAA Annex V / VPAT deliverables? [€29 Starter 1-Page (100% credit)](${LAVA_STARTER_29_URL}) · [€290 Core / €590 Agency White-Label](https://eaafixpack.com/#pricing).`
+        : `Showing ${shown.size} of ${allMatched.size} matched rule previews (community CLI). Full merge-ready theme patches & EAA Annex V / VPAT packs: €29 Starter (${LAVA_STARTER_29_URL}) | €290 Core / €590 White-Label (https://eaafixpack.com/#pricing).`,
+    );
   }
 }

@@ -1,6 +1,6 @@
 {
   "name": "eaa-wcag-action",
-  "version": "1.3.2",
+  "version": "1.4.0",
   "description": "Fast zero-dependency WCAG 2.2 AA, EAA, EU AI Act Art. 50 & Consent Mode v2 checker for CI, GitHub Actions, and local storefronts.",
   "type": "module",
   "license": "MIT",

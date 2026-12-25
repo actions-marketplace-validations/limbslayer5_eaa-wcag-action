@@ -25,6 +25,8 @@ export interface FormatOptions {
   readonly brandName?: string;
   readonly brandLogo?: string;
   readonly clientName?: string;
+  readonly licenseKey?: string;
+  readonly licensed?: boolean;
   readonly errors?: readonly { readonly target: string; readonly message: string }[];
 }
 

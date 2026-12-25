@@ -309,14 +309,66 @@ test('print and summary recommend the same patch options only when issues exist'
   const clean = analyzeHtml(CLEAN_HTML);
   for (const fmt of ['html', 'summary', 'markdown', 'md']) {
     const report = formatReport([clean, issue], fmt);
-    assert.equal(report.split('Need merge-ready patches in 48h?').length, 2);
+    assert.equal(report.split('Need merge-ready patches or legal White-Label VPAT/Annex V in 48h?').length, 2);
     assert.ok(report.includes('https://eaafixpack.com/#pricing'));
-    assert.ok(report.includes('€290 Core / €590 Agency White-Label'));
+    assert.ok(report.includes('€29 Starter 1-Page (100% credit) / €290 Core / €590 Agency White-Label'));
+    assert.ok(report.includes('app.lava.top/products/91680051'));
     assert.doesNotMatch(formatReport([clean], fmt), /eaafixpack|€|48h/i);
     assert.doesNotMatch(formatReport([issue], fmt, { whiteLabel: true }), /eaafixpack|€|48h|<aside/i);
   }
   assert.match(formatReport([clean], 'html'), /No issues detected/);
   assert.match(formatReport([], 'html'), /No targets were scanned/);
+});
+
+test('anti-cannibalization PLG gate: free CLI caps batch to 5 pages, caps --suggest-fixes to 2 rules, and requires signed EFP1 key for custom agency branding', async () => {
+  const { verifyLicenseKey, FREE_MAX_PAGES, FREE_FIX_PREVIEW_LIMIT } = await import('../src/license.mjs');
+  const { pageLimit } = await import('../src/batch.mjs');
+  const crypto = await import('node:crypto');
+
+  assert.equal(pageLimit(), FREE_MAX_PAGES);
+  assert.equal(pageLimit('5'), 5);
+  assert.throws(() => pageLimit('6'), /capped at 5 pages/);
+  assert.equal(pageLimit('100', { licensed: true }), 100);
+
+  // Unlicensed custom agency branding must be rejected
+  const broken = analyzeHtml(BROKEN_HTML, { target: 'shop.html' });
+  assert.throws(
+    () => formatReport([broken], 'html', { brandName: 'Free Rider Agency' }),
+    /require a signed EFP1 Pro\/Agency license key/
+  );
+  assert.throws(
+    () => formatReport([broken], 'html', { clientName: 'Client Co', licenseKey: 'fake-key-123456' }),
+    /require a signed EFP1 Pro\/Agency license key/
+  );
+
+  // Free --suggest-fixes caps preview to FREE_FIX_PREVIEW_LIMIT (2) rules with Lava.top upgrade CTA
+  const mdPreview = formatReport([broken], 'markdown', { suggestFixes: true });
+  const beforeMatches = mdPreview.match(/^Before:/gm) || [];
+  assert.equal(beforeMatches.length, FREE_FIX_PREVIEW_LIMIT);
+  assert.match(mdPreview, /Showing 2 of \d+ matched rule previews/);
+  assert.ok(mdPreview.includes('app.lava.top/products/91680051'));
+
+  // Signed Ed25519 EFP1 key unlocks full agency branding & full rule previews
+  const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519');
+  const pubB64 = publicKey.export({ type: 'spki', format: 'der' }).toString('base64');
+  const payloadB64 = Buffer.from(JSON.stringify({ tier: 'agency', exp: Math.floor(Date.now() / 1000) + 3600 }), 'utf8').toString('base64url');
+  const sigB64 = crypto.sign(null, Buffer.from(`EFP1.${payloadB64}`, 'utf8'), privateKey).toString('base64url');
+  const token = `EFP1.${payloadB64}.${sigB64}`;
+
+  assert.equal(verifyLicenseKey(token, { publicKeySpkiB64: pubB64 }).valid, true);
+  assert.equal(verifyLicenseKey('EFP1.invalid.token', { publicKeySpkiB64: pubB64 }).valid, false);
+
+  const licensedHtml = formatReport([broken], 'html', {
+    brandName: 'Nordic Digital GmbH',
+    clientName: 'Client Store',
+    licenseKey: token,
+    publicKeySpkiB64: pubB64,
+    suggestFixes: true,
+  });
+  assert.match(licensedHtml, /Nordic Digital GmbH/);
+  assert.doesNotMatch(licensedHtml, /eaafixpack|lava\.top|€290/i);
+  const fullPreviewCount = (licensedHtml.match(/data-copy /g) || []).length;
+  assert.ok(fullPreviewCount > FREE_FIX_PREVIEW_LIMIT);
 });
 
 test('hostile markup stays inert in a standalone document and cannot inject a summary image', () => {
