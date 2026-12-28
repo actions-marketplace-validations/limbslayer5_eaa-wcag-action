@@ -4,7 +4,7 @@ Fast, zero-dependency WCAG 2.2 AA and European Accessibility Act (EAA) checker f
 
 Run it on static build output (`dist/`, `out/`, `.html` files) or live storefront URLs to catch common accessibility regressions before merge.
 
-> **Need findings fixed in production code within 24–48 hours?** Start with a **[€29 1-Page Quick Fix Pack](https://app.lava.top/products/91680051-ff8e-4fc9-80cd-661042fdad23?currency=EUR&language=en)** (24h turnaround, 100% credited) or [Order 48h WCAG 2.2 AA Fix Pack](https://eaafixpack.com/#pricing) — **€290 (~$315) Core Storefront Pack**, **White-Label €590 pack** (`Agency White-Label + CI Shield`), or **€1 500/mo retainer** for EU/UK digital agencies ([Agency Partner Page & Margin Calculator](https://eaafixpack.com/agency-whitelabel-eaa.html)). Every €29 or €290 audit gives **100% credit toward Fix Pack** upgrades (`€290` Core, `€590` White-Label, or `€1 500/mo` retainer within 14 days). Merge-ready `.patch` files for core templates, **zero admin access**, **48h delivery SLA**, and a **100% retest refund guarantee**.
+> **Unlock signed offline `EFP1` DevTools keys or 48h production remediation:** start with a **[€29 Pro Key (`EFP1`, 100% credited within 14d)](https://app.lava.top/products/063416d3-6ac0-4e03-95a4-da4f549d7c0c?currency=EUR&language=en)**, upgrade to **[€99/yr Pro Annual Pass](https://eaafixpack.com/?utm_source=npm&utm_medium=eaa-readme&plan=pro-annual-99#pricing)** (CLI + MCP + n8n + VS Code), or [Order 48h WCAG 2.2 AA Fix Pack](https://eaafixpack.com/#pricing) — **€290 (~$315) Agency / Core Pack + `EFP1` Key**, **White-Label €590 pack** (`Agency White-Label + CI Shield`), or **€1 500/mo retainer** for EU/UK digital agencies ([Agency Partner Page & Margin Calculator](https://eaafixpack.com/agency-whitelabel-eaa.html)). Every €29 or €290 order gives **100% credit toward Fix Pack** upgrades (`€99/yr` Annual, `€290` Core, `€590` White-Label, or `€1 500/mo` retainer within 14 days). Merge-ready `.patch` files for core templates, **zero admin access**, **48h delivery SLA**, and a **100% retest refund guarantee**.
 
 > **Prefer a 1-click 5-language browser check (EN / DE / ES / FR / PT)?** Install our free [Chrome Accessibility & Consent Audit](https://chromewebstore.google.com/detail/storefront-accessibility/cpdkojcafnmibliebhbfcjlcaolegonm), [Chrome GDPR Cookie & Consent Mode v2 Auditor](https://chromewebstore.google.com/detail/consent-mode-v2-gdpr-cook/dcceoelnehhgnpponbojimgfcclgadpk), or [Firefox Add-on (AMO)](https://addons.mozilla.org/en-US/firefox/addon/storefront-accessibility-audit/) to scan live checkout pages and inline Google Consent Mode v2 signals locally with zero data sent.
 
@@ -16,7 +16,7 @@ If you'd rather inspect a live checkout, cart drawer, or pre-consent tracker dir
 
 - **Chrome Web Store (LIVE · EN/DE/ES/FR/PT):** [Storefront Accessibility & Consent Audit](https://chromewebstore.google.com/detail/storefront-accessibility/cpdkojcafnmibliebhbfcjlcaolegonm) · [Consent Mode v2 & GDPR Cookie Auditor](https://chromewebstore.google.com/detail/consent-mode-v2-gdpr-cook/dcceoelnehhgnpponbojimgfcclgadpk)
 - **Firefox Add-ons (AMO — LIVE · EN/DE/ES/FR/PT):** [Storefront Accessibility & Consent Audit](https://addons.mozilla.org/en-US/firefox/addon/storefront-accessibility-audit/)
-- **1-Page Quick Fix Pack (€29 · 24h · 100% credited):** [Direct Checkout on Lava.top](https://app.lava.top/products/91680051-ff8e-4fc9-80cd-661042fdad23?currency=EUR&language=en) · [eaafixpack.com/#pricing](https://eaafixpack.com/#pricing)
+- **Pro Key (`EFP1` Offline License · €29 · 100% credited):** [Direct Checkout on Lava.top](https://app.lava.top/products/063416d3-6ac0-4e03-95a4-da4f549d7c0c?currency=EUR&language=en) · **[€99/yr Pro Annual Pass](https://eaafixpack.com/?utm_source=npm&utm_medium=eaa-readme&plan=pro-annual-99#pricing)** · [eaafixpack.com/#pricing](https://eaafixpack.com/#pricing)
 - **GDPR & Consent Mode v2 Fix-Pack:** [eaafixpack.com/gdpr/](https://eaafixpack.com/gdpr/) for real-browser pre-consent tracker and cookie audits (`€490` per store or `€1,500/mo` agency retainer), plus the [GDPR Sample Evidence Card](https://eaafixpack.com/gdpr/sample-teaser.html) and [Unbranded GDPR Client Preview](https://eaafixpack.com/gdpr/agency-preview.html)
 - **Core Web Vitals & EU AI Act Art. 50 Speed Fix-Pack:** [eaafixpack.com/ai-speed/](https://eaafixpack.com/ai-speed/) (`€490` per store)
 - **Agency White-Label Preview (zero-price, safe to forward to clients):** [eaafixpack.com/agency-preview.html](https://eaafixpack.com/agency-preview.html), an unbranded client preview with no vendor logo or wholesale pricing, paired with the [Agency Partner Page & Margin Calculator](https://eaafixpack.com/agency-whitelabel-eaa.html)
@@ -69,7 +69,32 @@ Run directly with Node.js 20+ via `npx` or from a local checkout:
 npx --yes github:limbslayer5/eaa-wcag-action --url https://example.com --format md
 npx --yes github:limbslayer5/eaa-wcag-action --file ./dist --format sarif --out eaa-wcag.sarif --fail-on serious
 npx --yes github:limbslayer5/eaa-wcag-action --file ./dist --format pr-comment --out comment.md --white-label
+npx --yes github:limbslayer5/eaa-wcag-action --verify-license "$EAA_LICENSE_KEY"
 ```
+
+### Real CLI Output Sample
+
+```text
+EAA & WCAG 2.2 AA Check — 1 target(s), 4 issue(s) | Score 36/100 (Grade F, Risk: CRITICAL)
+Breakdown: critical=3, serious=1, moderate=0, minor=0 | WCAG/EAA=3, Consent=1, EU AI Act=0
+
+Target: https://example-shop.com/checkout (4 issue(s))
+  [CRITICAL] img-alt (line 14) — Image missing alt attribute
+    Reference: 1.1.1 Non-text Content (Level A)
+    Fix:       Add descriptive alt text or alt="" for decorative images.
+  [SERIOUS] tracking-before-consent (line 8) — Tracking script may run before consent
+    Reference: Consent Mode v2 / ePrivacy
+
+--- Pro Unlock (EFP1 Offline Key) & 48h Production Remediation ---
+Risk Summary: 3 critical + 1 serious blocker(s) found (Score 36/100, Grade F).
+Regulatory scope: EAA Directive (EU) 2019/882, WCAG 2.2 AA, GDPR Art. 83 & EU AI Act Art. 50.
+Set EAA_LICENSE_KEY (--license-key) to unlock 100-page sitemap batches, full rule fix previews & zero-leak agency White-Label HTML/PDF/SARIF:
+  • €29 Pro Key (EFP1 offline license, 100% credited within 14d): https://app.lava.top/products/063416d3-6ac0-4e03-95a4-da4f549d7c0c?currency=EUR&language=en
+  • €99/yr Pro Annual Pass (CLI + MCP + n8n + VS Code EFP1 key): https://eaafixpack.com/?utm_source=npm&utm_medium=eaa-wcag-action&plan=pro-annual-99#pricing
+  • €290 Agency / Core Pack + EFP1 Key · €590 Agency White-Label: https://eaafixpack.com/?site=https%3A%2F%2Fexample-shop.com%2Fcheckout#pricing
+```
+
+*(Pass `--white-label` or a signed `--license-key` to strip all vendor links cleanly in CI pipelines and client deliverables.)*
 
 For the same compact Markdown in the job summary and a file, change the check step to the following and omit the upload step.
 
@@ -114,7 +139,7 @@ The file stays on the runner for subsequent steps. The GitHub Job Summary uses M
 
 In the free MIT community tier, `--sitemap` and `--urls` scan up to **5 pages** per run (ideal for CI smoke checks on Home, Category, Product, Cart, and Checkout), `--suggest-fixes` displays **up to 2 illustrative rule previews** (never full theme patches), and `--white-label` strips vendor links from CI logs/SARIF/HTML.
 
-Custom agency client branding (`--brand-name`, `--brand-logo`, `--client-name`), expanded 100-page sitemap crawls (`--max-pages 100`), full rule remediation previews, and legal EAA Annex V / VPAT deliverables require a signed `EFP1` license key (`--license-key` or `EAA_LICENSE_KEY`) or a 48h Done-For-You Fix Pack (**€29 Starter / €290 Core / €590 Agency White-Label**).
+Custom agency client branding (`--brand-name`, `--brand-logo`, `--client-name`), expanded 100-page sitemap crawls (`--max-pages 100`), full rule remediation previews, and legal EAA Annex V / VPAT deliverables require a signed `EFP1` license key (`--license-key` or `EAA_LICENSE_KEY`): **€29 Pro Key / €99/yr Pro Annual / €290 Agency & Core / €590 Agency White-Label**.
 
 ```sh
 # Free community CI smoke check (up to 5 pages, 2-rule preview)
@@ -129,7 +154,7 @@ To get a PDF, open the HTML file, choose Print / Save as PDF and turn off browse
 
 By default up to **5 pages** are scanned in community mode (up to **100 pages** with a signed `--license-key`). At most 16 sitemaps are read, nested no deeper than three index levels. A local index may reference XML files inside its own directory or public HTTP(S) URLs. Every request goes through DNS and redirect checks, private addresses are blocked, and the default deadline is 15 seconds. Pages that fail to load get their own section in the report. Avoid URLs with sensitive query strings; printable and CI reports strip queries and fragments anyway. Keep `--allow-private` for trusted preview environments.
 
-`--suggest-fixes` adds up to 2 illustrative before/after examples in community mode (full matched rule set with a signed `--license-key`). Static HTML checks are **not** a legal VPAT 2.5 / EAA Annex V compliance package or production theme patch. If your agency wants verified production remediation and legal client deliverables under your own brand, start with a **[€29 1-Page Starter Quick Fix](https://app.lava.top/products/91680051-ff8e-4fc9-80cd-661042fdad23?currency=EUR&language=en)** or compare the **€290 Core**, **White-Label €590 pack**, and **€1 500/mo retainer** on the [EU/UK Agency White-Label Partner Page](https://eaafixpack.com/agency-whitelabel-eaa.html) — every €29 or €290 audit applies as **100% credit toward Fix Pack** agency upgrades within 14 days, backed by a 100% retest refund guarantee.
+`--suggest-fixes` adds up to 2 illustrative before/after examples in community mode (full matched rule set with a signed `--license-key`). Static HTML checks are **not** a legal VPAT 2.5 / EAA Annex V compliance package or production theme patch. Unlock the signed `EFP1` key with **[€29 Pro Key](https://app.lava.top/products/063416d3-6ac0-4e03-95a4-da4f549d7c0c?currency=EUR&language=en)** or **[€99/yr Pro Annual](https://eaafixpack.com/?utm_source=npm&utm_medium=eaa-readme&plan=pro-annual-99#pricing)**, or compare **€290 Agency & Core**, **White-Label €590 pack**, and **€1 500/mo retainer** on the [EU/UK Agency White-Label Partner Page](https://eaafixpack.com/agency-whitelabel-eaa.html) — every €29 or €290 order applies as **100% credit toward Fix Pack** agency upgrades within 14 days, backed by a 100% retest refund guarantee.
 
 For GitHub Actions, set `suggest-fixes: 'true'` (and optional `license-key: ${{ secrets.EAA_LICENSE_KEY }}`) under `with`. `--fail-on` controls the exit status. A page fetch error returns 2 even with `--fail-on none`.
 
@@ -206,7 +231,7 @@ In JUnit, findings appear as failures and pages that could not be scanned appear
 
 Inputs: `url`, `file`, `fail-on` (`serious`), `format` (`markdown` by default, also `md`, `summary`, `html`, `json`, `text`, `pr-comment` or `sarif`), `report-file`, `timeout-ms` (`15000`), `allow-private` (`false`), `white-label` (`false`), `suggest-fixes` (`false`), `license-key` (`''`).
 
-Outputs: `issues-count`, `critical-count`, `serious-count`, `passed`, `report-path`.
+Outputs: `issues-count`, `critical-count`, `serious-count`, `score`, `grade`, `risk-level`, `passed`, `report-path`.
 
 ## Limits of static HTML checks & EU/UK Agency Remediation
 
@@ -216,13 +241,13 @@ Need merge-ready code patches without installing an overlay widget?
 
 | Option | Best for | What you receive | Fixed price |
 |---|---|---|---|
-| **[1-Page Quick Fix Pack](https://app.lava.top/products/91680051-ff8e-4fc9-80cd-661042fdad23?currency=EUR&language=en)** | Fast single-page fix / pilot | Verified WCAG 2.2 AA & Consent Mode v2 patch for 1 critical page + PDF Evidence Card in **24 hours** (100% credited toward Core/Agency) | **€29** (~$32) |
-| **Core Storefront Fix Pack** | Single e-commerce store | Real-browser WCAG 2.2 AA & EN 301 549 V4.1.1 audit + merge-ready `.patch` files for 5 core templates + EAA Annex V statement template in **48 hours** | **€290** (~$315) |
-| **[White-Label €590 pack](https://eaafixpack.com/agency-whitelabel-eaa.html)** | EU/UK digital agencies (1–2 stores/mo) | Unbranded HTML/PDF Evidence Cards under your agency name (zero vendor marks), merge-ready theme patches, keyboard retest checklist, and starter CI workflow | **€590** (~$640) |
+| **[Pro Key (`EFP1` Offline License)](https://app.lava.top/products/063416d3-6ac0-4e03-95a4-da4f549d7c0c?currency=EUR&language=en)** | Developers & solo consultants | Signed offline `EFP1` key unlocking 100-page CLI crawls, 25-URL MCP batches, 50-URL n8n batches & White-Label HTML/SARIF (**100% credited** toward Annual or Agency within 14 days) | **€29** (~$32) |
+| **[Pro Annual Pass (`EFP1`)](https://eaafixpack.com/?utm_source=npm&utm_medium=eaa-readme&plan=pro-annual-99#pricing)** | Ongoing CI/CD & multi-tool teams | 12-month offline `EFP1` key across CLI, MCP, n8n & VS Code White-Label exports | **€99/yr** (~$108/yr) |
+| **Agency / Core Pack + `EFP1` Key** | Single e-commerce store or agency pilot | Real-browser WCAG 2.2 AA & EN 301 549 V4.1.1 audit + merge-ready `.patch` files for 5 core templates + EAA Annex V statement + signed `EFP1` key in **48 hours** | **€290** (~$315) |
+| **[White-Label €590 pack](https://eaafixpack.com/agency-whitelabel-eaa.html)** | EU/UK digital agencies (1–2 stores/mo) | Unbranded HTML/PDF Evidence Cards under your agency name (zero vendor marks), merge-ready theme patches, keyboard retest checklist, signed Agency `EFP1` key & starter CI workflow | **€590** (~$640) |
 | **[€1 500/mo retainer](https://eaafixpack.com/agency-whitelabel-eaa.html)** | EU/UK agencies with recurring client releases | Flat monthly white-label remediation across agreed client storefronts (break-even starts at 3 storefronts/month vs €590 per store) | **€1 500/mo** |
-| **Regression Monitor** | Post-fix release hygiene | Scheduled checks against agreed public storefront URLs | **€99/mo** (~$109/mo) |
 
-- **100% credit toward Fix Pack upgrades:** start with a **€29 1-Page Quick Fix** or **€290 Core Storefront Fix Pack** and apply **100% credit** toward **Core (€290)**, **White-Label €590 pack**, or **€1 500/mo retainer** within 14 days — you'll only pay the difference.
+- **100% credit toward Fix Pack upgrades:** start with a **€29 Pro Key** or **€290 Agency / Core Pack** and apply **100% credit** toward **€99/yr Pro Annual**, **€290 Core**, **White-Label €590 pack**, or **€1 500/mo retainer** within 14 days — you'll only pay the difference.
 - **Sample Output & Unbranded Client Preview:** inspect a public report at [eaafixpack.com/sample-teaser.html](https://eaafixpack.com/sample-teaser.html), forward the zero-price [Unbranded Agency Preview](https://eaafixpack.com/agency-preview.html) directly to your client, or test your agency cover and margin at [eaafixpack.com/agency-whitelabel-eaa.html](https://eaafixpack.com/agency-whitelabel-eaa.html). Need pre-consent tag and cookie fixes too? See [eaafixpack.com/gdpr/](https://eaafixpack.com/gdpr/).
 - **Zero admin access · Zero PII · 100% retest refund guarantee · Async by email** (`alexey@eaafixpack.com`) — pay once by Visa / Mastercard / Apple Pay or request an EU/UK/US VAT-compliant SEPA/ACH B2B invoice at [https://eaafixpack.com/#pricing](https://eaafixpack.com/#pricing).
 

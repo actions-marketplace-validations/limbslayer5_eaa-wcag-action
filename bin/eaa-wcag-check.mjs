@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { scanPath, scanUrl } from '../src/scanner.mjs';
 import { shouldFail } from '../src/rules.mjs';
 import { formatReport, redactPublisher, PKG_VERSION as TOOL_VERSION } from '../src/report.mjs';
-import { AGENCY_PORTAL_URL, FREE_MAX_PAGES, LAVA_AGENCY_590_URL, LICENSED_MAX_PAGES, verifyLicenseKey } from '../src/license.mjs';
+import { AGENCY_PORTAL_URL, FREE_MAX_PAGES, LAVA_AGENCY_590_URL, LAVA_CORE_290_URL, LAVA_PRO_KEY_29_URL, LICENSED_MAX_PAGES, PRO_ANNUAL_99_URL, describeLicense, verifyLicenseKey } from '../src/license.mjs';
 
 const HELP = `eaa-wcag-check — fast WCAG 2.2 AA & EU EAA HTML accessibility check
 
@@ -24,6 +24,7 @@ Options:
   --urls <file>         Read one public URL per line
   --max-pages <n>       Batch page limit (1–${FREE_MAX_PAGES} free; up to ${LICENSED_MAX_PAGES} with --license-key)
   --license-key <key>   Signed EFP1 Pro/Agency license key (or env EAA_LICENSE_KEY)
+  --verify-license [k]  Validate a signed EFP1 license key offline and print unlocked limits
   --brand-name <name>   Agency name on HTML report (requires --license-key)
   --brand-logo <file>   Embed a local PNG or JPEG in HTML up to 512 KiB (requires --license-key)
   --client-name <name>  Show client name in HTML report (requires --license-key)
@@ -40,7 +41,7 @@ Options:
   --white-label         Strip vendor URLs/promo copy for unbranded CI logs/SARIF
   -h, --help            Show this help
 
-48h Production Fix Packs & White-Label VPAT (€29 Starter / €290 Core / €590 Agency): https://eaafixpack.com/#pricing`;
+EFP1 Pro Keys & 48h Fix Packs (€29 Pro Key / €99/yr Annual / €290 Agency & Core / €590 White-Label): https://eaafixpack.com/#pricing`;
 
 const values = {
   '--urls': 'urlsFile', '--sitemap': 'sitemap', '--brand-name': 'brandName', '--brand-logo': 'brandLogo',
@@ -73,6 +74,14 @@ export function parseCliArgs(argv) {
     };
     if (a === '-h' || a === '--help') opts.help = true;
     else if (a === '-v' || a === '--version') opts.version = true;
+    else if (a === '--verify-license') {
+      opts.verifyLicense = true;
+      const next = argv[i + 1];
+      if (next && !next.startsWith('-')) {
+        opts.licenseKey = next.trim();
+        i++;
+      }
+    }
     else if (a === '--suggest-fixes') opts.suggestFixes = true;
     else if (Object.hasOwn(values, a)) {
       const value = takeValue().trim();
@@ -103,7 +112,7 @@ export function parseCliArgs(argv) {
   if ((opts.brandName || opts.brandLogo || opts.clientName) && !opts.licensed) {
     throw new Error(
       'Custom agency-branded client reports (--brand-name, --brand-logo, --client-name) require a signed EFP1 Pro/Agency license key (--license-key or EAA_LICENSE_KEY). '
-      + `Use --white-label for unbranded CI logs/SARIF, or unlock White-Label Agency Packs (€29 Starter / €290 Core / €590 White-Label): ${AGENCY_PORTAL_URL} (${LAVA_AGENCY_590_URL}).`
+      + `Use --white-label for unbranded CI logs/SARIF, or unlock EFP1 keys (€29 Pro Key / €99/yr Annual / €290 Agency / €590 White-Label): ${AGENCY_PORTAL_URL} (${LAVA_PRO_KEY_29_URL}).`
     );
   }
   return opts;
@@ -124,6 +133,22 @@ if (isMainModule()) {
     if (opts.version) {
       console.log(TOOL_VERSION);
       process.exit(0);
+    }
+    if (opts.verifyLicense) {
+      const info = describeLicense(opts.licenseKey);
+      console.log(JSON.stringify({
+        ...info,
+        ...(info.valid ? {} : {
+          unlockPortal: AGENCY_PORTAL_URL,
+          directCheckoutLavaTop: {
+            proKeyEur29: LAVA_PRO_KEY_29_URL,
+            proAnnualEur99: PRO_ANNUAL_99_URL,
+            agencyCoreEur290: LAVA_CORE_290_URL,
+            agencyWhiteLabelEur590: LAVA_AGENCY_590_URL,
+          },
+        }),
+      }, null, 2));
+      process.exit(info.valid ? 0 : 2);
     }
     if (opts.help || (!opts.urls.length && !opts.files.length && !opts.urlsFile && !opts.sitemap)) {
       console.log(HELP);
