@@ -51,6 +51,12 @@ outputs:
     description: 'Number of critical issues detected.'
   serious-count:
     description: 'Number of serious issues detected.'
+  score:
+    description: 'Computed compliance health score from 0 to 100.'
+  grade:
+    description: 'Computed letter grade (A to F).'
+  risk-level:
+    description: 'Aggregate risk level: clean, low, medium, high, or critical.'
   passed:
     description: 'String "true" if no finding meets or exceeds fail-on threshold, otherwise "false".'
   report-path:

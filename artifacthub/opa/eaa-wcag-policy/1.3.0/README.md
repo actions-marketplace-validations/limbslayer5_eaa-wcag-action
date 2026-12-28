@@ -26,6 +26,7 @@ opa eval --format pretty --data policy.rego --input eaa-report.json "data.eaafix
 
 If your store or agency client needs production template patches rather than a generic widget overlay, [EAA Fix Pack](https://eaafixpack.com/) delivers merge-ready `.patch` files for 5 core storefront templates (Shopify, WooCommerce, Shopware, Magento) with zero admin login required and a 100% retest refund guarantee:
 
-- **Single-Store Core Fix Pack (EUR 290):** [Pay by card via Lava.top](https://app.lava.top/products/a9f11b46-976e-4b81-9e6d-beeff7492faf?currency=EUR&language=en) (one-time, zero auto-renew).
+- **Pro Key (`EFP1` Offline License · EUR 29 · 100% credit):** [Pay by card via Lava.top](https://app.lava.top/products/063416d3-6ac0-4e03-95a4-da4f549d7c0c?currency=EUR&language=en) · **[Pro Annual Pass (EUR 99/yr)](https://eaafixpack.com/?utm_source=artifacthub&utm_medium=opa-wcag&plan=pro-annual-99#pricing)**.
+- **Agency / Core Fix Pack + `EFP1` Key (EUR 290):** [Pay by card via Lava.top](https://app.lava.top/products/a9f11b46-976e-4b81-9e6d-beeff7492faf?currency=EUR&language=en) (one-time, zero auto-renew).
 - **Agency White-Label + CI Shield (EUR 590):** [Pay by card via Lava.top](https://app.lava.top/products/3a2131be-9d62-4b68-8438-37de03adea63?currency=EUR&language=en). Full EUR 290 Core credit applies within 14 days.
 - **B2B SEPA/ACH Invoice (EasyStaff):** Request a VAT-compliant EU/UK invoice at [eaafixpack.com/#request](https://eaafixpack.com/#request) or email `alexey@eaafixpack.com`.

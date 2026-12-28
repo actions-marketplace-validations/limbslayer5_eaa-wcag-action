@@ -74,7 +74,7 @@ const examples = {
   ],
 };
 
-import { FREE_FIX_PREVIEW_LIMIT, LAVA_STARTER_29_URL } from './license.mjs';
+import { FREE_FIX_PREVIEW_LIMIT, LAVA_PRO_KEY_29_URL, PRO_ANNUAL_99_URL } from './license.mjs';
 
 export const intro = 'Before → After. Illustrative pattern examples only (not production theme patches). Replace sample URLs, text and identifiers with your own, then retest. No files were modified.';
 export const before = 'Before';
@@ -110,8 +110,8 @@ export function appendSuggestions(lines, results, markdown = false, { licensed =
     lines.push(
       '',
       markdown
-        ? `> Showing ${shown.size} of ${allMatched.size} matched rule previews (community CLI). Need merge-ready theme \`.patch\` files and legal EAA Annex V / VPAT deliverables? [€29 Starter 1-Page (100% credit)](${LAVA_STARTER_29_URL}) · [€290 Core / €590 Agency White-Label](https://eaafixpack.com/#pricing).`
-        : `Showing ${shown.size} of ${allMatched.size} matched rule previews (community CLI). Full merge-ready theme patches & EAA Annex V / VPAT packs: €29 Starter (${LAVA_STARTER_29_URL}) | €290 Core / €590 White-Label (https://eaafixpack.com/#pricing).`,
+        ? `> Showing ${shown.size} of ${allMatched.size} matched rule previews (community CLI). Unlock all rules & 100-page batches with a signed \`EFP1\` key: [€29 Pro Key (100% credit)](${LAVA_PRO_KEY_29_URL}) · [€99/yr Pro Annual](${PRO_ANNUAL_99_URL}) · [€290 Agency / €590 White-Label](https://eaafixpack.com/#pricing).`
+        : `Showing ${shown.size} of ${allMatched.size} matched rule previews (community CLI). Unlock all rules with an EFP1 key: €29 Pro Key (${LAVA_PRO_KEY_29_URL}) | €99/yr Annual (${PRO_ANNUAL_99_URL}) | €290 Agency / €590 White-Label (https://eaafixpack.com/#pricing).`,
     );
   }
 }

@@ -24,7 +24,8 @@ argo submit --from workflowtemplate/eaa-wcag-storefront-audit \
 
 Need engineering patches for findings flagged by this workflow? [EAA Fix Pack](https://eaafixpack.com/) delivers merge-ready template patches for Shopify and WooCommerce stores with zero admin access needed and a 100% retest refund guarantee:
 
-- **Single-Store Core Fix Pack (EUR 290):** [Pay once by card via Lava.top](https://app.lava.top/products/a9f11b46-976e-4b81-9e6d-beeff7492faf?currency=EUR&language=en).
+- **Pro Key (`EFP1` Offline License · EUR 29 · 100% credit):** [Pay once by card via Lava.top](https://app.lava.top/products/063416d3-6ac0-4e03-95a4-da4f549d7c0c?currency=EUR&language=en) · **[Pro Annual Pass (EUR 99/yr)](https://eaafixpack.com/?utm_source=artifacthub&utm_medium=argo&plan=pro-annual-99#pricing)**.
+- **Agency / Core Fix Pack + `EFP1` Key (EUR 290):** [Pay once by card via Lava.top](https://app.lava.top/products/a9f11b46-976e-4b81-9e6d-beeff7492faf?currency=EUR&language=en).
 - **Agency White-Label + CI Shield (EUR 590):** [Pay once by card via Lava.top](https://app.lava.top/products/3a2131be-9d62-4b68-8438-37de03adea63?currency=EUR&language=en).
 - **Consent Mode v2 Fix-Pack (EUR 490):** [eaafixpack.com/gdpr/](https://eaafixpack.com/gdpr/).
 - **Core Web Vitals & AI Act Disclosure Pack (EUR 490):** [eaafixpack.com/ai-speed/](https://eaafixpack.com/ai-speed/).

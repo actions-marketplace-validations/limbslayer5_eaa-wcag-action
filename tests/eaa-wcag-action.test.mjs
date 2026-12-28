@@ -128,7 +128,13 @@ test('scanUrl follows redirects and validates output formats (text, json, markdo
 
   const text = formatReport([res], 'text');
   assert.ok(text.includes('EAA & WCAG 2.2 AA Check'));
-  assert.doesNotMatch(text, /eaafixpack\.com|Order 48h WCAG|€290|€590/i);
+  assert.match(text, /Score \d+\/100 \(Grade [A-F], Risk: CRITICAL\)/);
+  assert.ok(text.includes('Pro Unlock (EFP1 Offline Key) & 48h Production Remediation'));
+  assert.ok(text.includes('app.lava.top/products/063416d3'));
+  assert.ok(text.includes('€99/yr Pro Annual Pass'));
+  assert.ok(text.includes('€290 Agency / Core Pack'));
+  assert.doesNotMatch(formatReport([res], 'text', { whiteLabel: true }), /eaafixpack\.com|lava\.top|€29|€99|€290|€590/i);
+  assert.doesNotMatch(formatReport([res], 'text', { licensed: true }), /Pro Unlock \(EFP1 Offline Key\)/i);
 
   const md = formatReport([res], 'markdown');
   assert.ok(md.includes('## EAA & WCAG 2.2 AA Check Summary'));
@@ -166,7 +172,13 @@ test('CLI and GitHub Action runner scan local files, write outputs, and return e
     const pBroken = spawnSync(process.execPath, [cli, '--file', brokenFile, '--fail-on', 'serious'], { encoding: 'utf8' });
     assert.equal(pBroken.status, 1);
     assert.ok(pBroken.stdout.includes('EAA & WCAG 2.2 AA Check'));
-    assert.doesNotMatch(pBroken.stdout, /eaafixpack\.com|€290|€590/i);
+    assert.ok(pBroken.stdout.includes('Pro Unlock (EFP1 Offline Key) & 48h Production Remediation'));
+    assert.ok(pBroken.stdout.includes('app.lava.top/products/063416d3'));
+
+    const pVerifyBad = spawnSync(process.execPath, [cli, '--verify-license', 'fake-token'], { encoding: 'utf8' });
+    assert.equal(pVerifyBad.status, 2);
+    assert.match(pVerifyBad.stdout, /"valid": false/);
+    assert.match(pVerifyBad.stdout, /063416d3/);
 
     const actionRes = await runAction({
       INPUT_FILE: brokenFile,
@@ -180,6 +192,17 @@ test('CLI and GitHub Action runner scan local files, write outputs, and return e
     const outText = await readFile(ghOutput, 'utf8');
     assert.match(outText, /passed=false/);
     assert.match(outText, /critical-count=[1-9]/);
+    assert.match(outText, /score=\d+/);
+    assert.match(outText, /grade=[A-F]/);
+    assert.match(outText, /risk-level=critical/);
+
+    // Free GitHub Action multi-URL batch enforces 5-URL cap without license-key
+    await assert.rejects(
+      runAction({
+        INPUT_URL: [1, 2, 3, 4, 5, 6].map((n) => `https://shop${n}.example/`).join('\n'),
+      }),
+      /capped at 5 URLs/
+    );
     const summaryText = await readFile(ghSummary, 'utf8');
     assert.ok(summaryText.includes('https://eaafixpack.com/'));
     const sarifParsed = JSON.parse(await readFile(sarifOut, 'utf8'));
@@ -309,10 +332,10 @@ test('print and summary recommend the same patch options only when issues exist'
   const clean = analyzeHtml(CLEAN_HTML);
   for (const fmt of ['html', 'summary', 'markdown', 'md']) {
     const report = formatReport([clean, issue], fmt);
-    assert.equal(report.split('Need merge-ready patches or legal White-Label VPAT/Annex V in 48h?').length, 2);
+    assert.equal(report.split('Unlock EFP1 Pro CLI/MCP/n8n/VS Code or 48h Production Fix Packs:').length, 2);
     assert.ok(report.includes('https://eaafixpack.com/#pricing'));
-    assert.ok(report.includes('€29 Starter 1-Page (100% credit) / €290 Core / €590 Agency White-Label'));
-    assert.ok(report.includes('app.lava.top/products/91680051'));
+    assert.ok(report.includes('€29 Pro Key (100% credit) / €99/yr Annual / €290 Agency & Core / €590 White-Label CI'));
+    assert.ok(report.includes('app.lava.top/products/063416d3'));
     assert.doesNotMatch(formatReport([clean], fmt), /eaafixpack|€|48h/i);
     assert.doesNotMatch(formatReport([issue], fmt, { whiteLabel: true }), /eaafixpack|€|48h|<aside/i);
   }
@@ -346,7 +369,7 @@ test('anti-cannibalization PLG gate: free CLI caps batch to 5 pages, caps --sugg
   const beforeMatches = mdPreview.match(/^Before:/gm) || [];
   assert.equal(beforeMatches.length, FREE_FIX_PREVIEW_LIMIT);
   assert.match(mdPreview, /Showing 2 of \d+ matched rule previews/);
-  assert.ok(mdPreview.includes('app.lava.top/products/91680051'));
+  assert.ok(mdPreview.includes('app.lava.top/products/063416d3'));
 
   // Signed Ed25519 EFP1 key unlocks full agency branding & full rule previews
   const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519');
@@ -356,6 +379,9 @@ test('anti-cannibalization PLG gate: free CLI caps batch to 5 pages, caps --sugg
   const token = `EFP1.${payloadB64}.${sigB64}`;
 
   assert.equal(verifyLicenseKey(token, { publicKeySpkiB64: pubB64 }).valid, true);
+  assert.equal(verifyLicenseKey(`Your Pro Key:\n${token}\nThank you for your purchase!`, { publicKeySpkiB64: pubB64 }).valid, true);
+  assert.equal(verifyLicenseKey(`Key:\n\u200B${token.slice(0, 24)}\r\n${token.slice(24)}\nValid 12m`, { publicKeySpkiB64: pubB64 }).valid, true);
+  assert.equal(verifyLicenseKey(`${token}EXTRA`, { publicKeySpkiB64: pubB64 }).valid, false);
   assert.equal(verifyLicenseKey('EFP1.invalid.token', { publicKeySpkiB64: pubB64 }).valid, false);
 
   const licensedHtml = formatReport([broken], 'html', {
@@ -403,7 +429,7 @@ test('HTML CLI writes the same offline document to stdout and --out, including o
   const branded = spawnSync(process.execPath, args, { encoding: 'utf8' });
   assert.equal(branded.status, 1, branded.stderr);
   assert.equal(await readFile(out, 'utf8'), branded.stdout);
-  assert.match(branded.stdout, /€290 Core/);
+  assert.match(branded.stdout, /€290 Agency \/ Core/);
   const client = spawnSync(process.execPath, [...args, '--white-label', '--fail-on', 'none'], { encoding: 'utf8' });
   assert.equal(client.status, 0, client.stderr);
   assert.equal(await readFile(out, 'utf8'), client.stdout);

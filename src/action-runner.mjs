@@ -3,7 +3,8 @@ import { relative } from 'node:path';
 import { writeReport } from './print.mjs';
 import { scanPath, scanUrl } from './scanner.mjs';
 import { shouldFail } from './rules.mjs';
-import { formatMarkdown, formatReport, summarizeResults } from './report.mjs';
+import { formatMarkdown, formatReport, redactPublisher, summarizeResults } from './report.mjs';
+import { AGENCY_PORTAL_URL, FREE_MAX_PAGES, LAVA_PRO_KEY_29_URL, LICENSED_MAX_PAGES, PRO_ANNUAL_99_URL, isLicensedOptions } from './license.mjs';
 
 export function getActionInput(name, env = process.env) {
   const key = 'INPUT_' + name.replace(/ /g, '_').toUpperCase();
@@ -29,6 +30,7 @@ export async function runAction(env = process.env, deps = {}) {
   }
   const whiteLabel = whiteLabelInput === 'true';
   const licenseKey = getActionInput('license-key', env) || String(env.EAA_LICENSE_KEY || '').trim();
+  const licensed = isLicensedOptions({ licenseKey, publicKeySpkiB64: deps.publicKeySpkiB64 });
 
   if (/[\r\n]/.test(reportFile)) {
     throw new Error('The "report-file" input must be a single path on one line.');
@@ -45,6 +47,13 @@ export async function runAction(env = process.env, deps = {}) {
   const results = [];
   if (urlInput) {
     const urls = urlInput.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    const maxAllowed = licensed ? LICENSED_MAX_PAGES : FREE_MAX_PAGES;
+    if (urls.length > maxAllowed) {
+      throw new Error(
+        `Free GitHub Action tier is capped at ${FREE_MAX_PAGES} URLs per run (received ${urls.length}). `
+        + `Pass a signed EFP1 license-key (up to ${LICENSED_MAX_PAGES} URLs): €29 Pro Key (${LAVA_PRO_KEY_29_URL}) · €99/yr Annual (${PRO_ANNUAL_99_URL}) · €290 Agency (${AGENCY_PORTAL_URL}).`
+      );
+    }
     for (const url of urls) {
       results.push(await scanUrl(url, { timeoutMs, allowPrivate, ...deps }));
     }
@@ -59,13 +68,14 @@ export async function runAction(env = process.env, deps = {}) {
   const summary = summarizeResults(results);
   const failed = shouldFail(results, failOn);
   const output = formatReport(results, format, {
-    whiteLabel, suggestFixes, licenseKey, failOn, baseDir: env.GITHUB_WORKSPACE || process.cwd(),
+    whiteLabel, suggestFixes, licenseKey, licensed, failOn, baseDir: env.GITHUB_WORKSPACE || process.cwd(),
   });
 
   if (reportFile) await writeReport(reportFile, output, format, results);
 
   if (env.GITHUB_STEP_SUMMARY) {
-    const markdown = format === 'pr-comment' ? output : formatMarkdown(results, { whiteLabel, suggestFixes, licenseKey });
+    const rawMarkdown = format === 'pr-comment' ? output : formatMarkdown(results, { whiteLabel, suggestFixes, licenseKey, licensed });
+    const markdown = whiteLabel ? redactPublisher(rawMarkdown) : rawMarkdown;
     await appendFile(env.GITHUB_STEP_SUMMARY, markdown + '\n', 'utf8');
   }
 
@@ -74,6 +84,9 @@ export async function runAction(env = process.env, deps = {}) {
       `issues-count=${summary.total}`,
       `critical-count=${summary.critical}`,
       `serious-count=${summary.serious}`,
+      `score=${summary.score}`,
+      `grade=${summary.grade}`,
+      `risk-level=${summary.riskLevel}`,
       `passed=${failed ? 'false' : 'true'}`,
       `report-path=${reportFile || ''}`,
     ].join('\n') + '\n';
